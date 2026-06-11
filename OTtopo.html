@@ -1,0 +1,2227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OTtopo</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+  :root {
+    --bg:#2c3244;--bg2:#1e2432;--bg3:#363e54;--bg4:#414c64;
+    --border:#3c4558;--border2:#4c5870;
+    --accent:#5b9cf6;--accent2:#4080f0;--accent3:#1e3a72;
+    --green:#34d399;--green2:#10b981;--orange:#f59e0b;
+    --red:#f87171;--purple:#a78bfa;--yellow:#fbbf24;
+    --text:#dde4f2;--text2:#8899b8;--text3:#4a5a7a;
+    --font:'Inter',sans-serif;--mono:'JetBrains Mono',monospace;
+    --radius:6px;--radius2:10px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:var(--font);background:var(--bg);color:var(--text);height:100vh;overflow:hidden;display:flex;flex-direction:column;}
+
+  /* HEADER */
+  header{display:flex;align-items:center;gap:16px;padding:10px 20px;background:var(--bg2);border-bottom:1px solid var(--border);flex-shrink:0;z-index:100;}
+  .logo{font-size:17px;font-weight:800;color:var(--accent);letter-spacing:-0.5px;}
+  .logo span{color:var(--text2);font-weight:400;}
+  .header-actions{margin-left:auto;display:flex;gap:8px;align-items:center;}
+
+  /* BUTTONS */
+  .btn{font-family:var(--font);font-size:12px;font-weight:500;padding:6px 14px;border-radius:var(--radius);border:1px solid var(--border2);background:var(--bg3);color:var(--text);cursor:pointer;display:flex;align-items:center;gap:6px;transition:all 0.15s;white-space:nowrap;}
+  .btn:hover{background:var(--bg4);border-color:var(--accent);color:var(--accent);}
+  .btn.primary{background:var(--accent3);border-color:var(--accent2);color:var(--accent);}
+  .btn.primary:hover{background:var(--accent2);color:#fff;}
+  .btn.danger{border-color:var(--red);color:var(--red);}
+  .btn.danger:hover{background:rgba(248,113,113,0.15);}
+  .btn.active-nav{border-color:var(--accent);color:var(--accent);background:var(--accent3);}
+  .btn svg{width:14px;height:14px;flex-shrink:0;}
+
+  /* VIEWS */
+  .view{display:none;flex:1;overflow:hidden;}
+  .view.active{display:flex;}
+
+  /* MAIN LAYOUT */
+  .main{display:flex;flex:1;overflow:hidden;}
+
+  /* SIDEBAR */
+  .sidebar{width:260px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto;}
+  .sidebar-section{border-bottom:1px solid var(--border);}
+  .sidebar-title{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);padding:12px 16px 8px;display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;}
+  .sidebar-title:hover{color:var(--text2);}
+  .sidebar-title .toggle-icon{margin-left:auto;transition:transform 0.2s;}
+  .sidebar-title.collapsed .toggle-icon{transform:rotate(-90deg);}
+  .sidebar-content{padding:0 8px 8px;}
+  .device-item{display:flex;align-items:center;gap:10px;padding:8px 8px;border-radius:var(--radius);cursor:grab;font-size:13px;color:var(--text2);transition:all 0.15s;border:1px solid transparent;}
+  .device-item:hover{background:var(--bg3);border-color:var(--border);color:var(--text);}
+  .device-item:active{cursor:grabbing;}
+  .device-icon{width:32px;height:32px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;}
+  .zone-item{display:flex;align-items:center;gap:10px;padding:8px 8px;border-radius:var(--radius);cursor:pointer;font-size:13px;color:var(--text2);transition:all 0.15s;border:1px solid transparent;}
+  .zone-item:hover{background:var(--bg3);border-color:var(--border);color:var(--text);}
+  .zone-dot{width:12px;height:12px;border-radius:3px;flex-shrink:0;}
+  .conn-item{padding:6px 8px;border-radius:var(--radius);font-size:11px;font-family:var(--mono);color:var(--text2);cursor:pointer;display:flex;align-items:center;gap:6px;border:1px solid transparent;transition:all 0.15s;}
+  .conn-item:hover{background:var(--bg3);border-color:var(--border);color:var(--text);}
+  .conn-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex-shrink:0;}
+
+  /* CANVAS */
+  .canvas-wrap{flex:1;position:relative;overflow:hidden;background:var(--bg);background-image:radial-gradient(circle,var(--border2) 1px,transparent 1px);background-size:32px 32px;}
+  #canvas{position:absolute;top:0;left:0;transform-origin:0 0;}
+  .canvas-controls{position:absolute;bottom:20px;right:20px;display:flex;flex-direction:column;gap:4px;z-index:50;}
+  .canvas-btn{width:36px;height:36px;border-radius:var(--radius);background:var(--bg2);border:1px solid var(--border2);color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;font-family:var(--mono);transition:all 0.15s;}
+  .canvas-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--bg3);}
+
+  /* ZONES */
+  .zone{position:absolute;border:2px dashed;border-radius:12px;min-width:200px;min-height:150px;cursor:move;z-index:1;}
+  .zone-header{padding:8px 12px;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;display:flex;align-items:center;gap:8px;cursor:move;user-select:none;}
+  .zone-edit-btn{margin-left:auto;opacity:0;cursor:pointer;transition:opacity 0.15s;background:none;border:none;color:inherit;font-size:13px;padding:2px 4px;border-radius:4px;}
+  .zone:hover .zone-edit-btn{opacity:0.6;}
+  .zone-edit-btn:hover{opacity:1!important;background:rgba(255,255,255,0.1);}
+  .zone-resize{position:absolute;bottom:4px;right:4px;width:16px;height:16px;cursor:se-resize;opacity:0.3;}
+  .zone:hover .zone-resize{opacity:0.7;}
+
+  /* DEVICES */
+  .device{position:absolute;width:140px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius2);cursor:pointer;transition:border-color 0.15s,box-shadow 0.15s;user-select:none;box-shadow:0 2px 8px rgba(0,0,0,0.3);z-index:10;}
+  .device:hover{border-color:var(--accent2);box-shadow:0 0 0 1px var(--accent2),0 4px 12px rgba(91,156,246,0.3);}
+  .device.selected{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent),0 4px 16px rgba(91,156,246,0.4);}
+  .device.connecting{border-color:var(--green);box-shadow:0 0 0 2px var(--green);cursor:crosshair;}
+  .device-body{padding:10px;}
+  .device-icon-wrap{width:40px;height:40px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px;margin:0 auto 8px;}
+  .device-name{font-size:12px;font-weight:700;text-align:center;color:var(--text);white-space:normal;word-break:break-word;line-height:1.35;min-height:14px;}
+  .device-ip{font-size:10px;font-family:var(--mono);text-align:center;color:var(--accent);margin-top:3px;opacity:0.8;}
+  .selection-rect{position:absolute;border:1px dashed var(--accent);background:rgba(91,156,246,0.1);pointer-events:none;display:none;z-index:100;}
+  input[type="color"]{padding:3px 5px;height:38px;cursor:pointer;}
+
+  /* PORT STRIP on device card (numbered, small) */
+  .device-port-strip{display:flex;border-top:1px solid var(--border);padding:4px 6px;gap:2px;flex-wrap:wrap;justify-content:center;}
+  .port-pip{
+    width:13px;height:13px;border-radius:2px;
+    background:var(--bg4);border:1px solid var(--border2);
+    cursor:pointer;transition:all 0.12s;position:relative;
+    display:flex;align-items:center;justify-content:center;
+    font-size:7px;font-family:var(--mono);color:var(--text3);
+    font-weight:700;
+  }
+  .port-pip:hover{background:var(--accent3);border-color:var(--accent);color:var(--accent);}
+  .port-pip.used{background:var(--accent3);border-color:var(--accent2);color:var(--accent);}
+  /* tooltip for port pip */
+  .pip-tt{
+    position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);
+    background:var(--bg2);border:1px solid var(--accent);border-radius:4px;
+    padding:5px 8px;font-size:10px;font-family:var(--mono);color:var(--text);
+    pointer-events:none;z-index:500;white-space:nowrap;min-width:120px;
+    box-shadow:0 4px 16px rgba(0,0,0,0.12);
+  }
+
+  /* SVG */
+  #connections-svg{position:absolute;top:0;left:0;pointer-events:none;overflow:visible;z-index:5;}
+  .conn-line{stroke-width:1.5;fill:none;cursor:pointer;pointer-events:stroke;transition:stroke-width 0.15s;}
+  .conn-line:hover{stroke-width:3;}
+  .conn-line.selected{stroke-width:3;}
+
+  /* ANNOTATIONS / NOTES */
+  .note-el{position:absolute;z-index:20;user-select:none;}
+  .note-label{font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding-left:10px;margin-bottom:3px;display:flex;align-items:center;gap:4px;}
+  .note-bubble{border:1.5px dashed;border-radius:12px;padding:4px 8px;font-size:12px;color:var(--text);line-height:1.4;white-space:pre-wrap;word-break:break-word;cursor:move;}
+  .note-resize{position:absolute;bottom:-1px;right:-1px;cursor:se-resize;opacity:0.35;transition:opacity 0.15s;line-height:0;background:var(--bg);border-radius:0 0 4px 0;}
+  .note-el:hover .note-resize{opacity:0.85;}
+  .note-edit-btn{margin-left:auto;opacity:0;cursor:pointer;background:none;border:none;color:inherit;font-size:13px;padding:2px 4px;border-radius:4px;transition:opacity 0.15s;flex-shrink:0;}
+  .note-el:hover .note-edit-btn{opacity:0.7;}
+  .note-edit-btn:hover{opacity:1!important;background:rgba(255,255,255,0.1);}
+  .note-anchor-el{position:absolute;width:12px;height:12px;border-radius:50%;cursor:move;z-index:21;transform:translate(-6px,-6px);transition:box-shadow 0.15s;}
+  .note-anchor-el:hover{box-shadow:0 0 0 5px rgba(255,255,255,0.12);}
+  .note-conn-line{fill:none;stroke-width:1.5;stroke-dasharray:5 4;pointer-events:none;}
+
+  /* MODAL */
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;z-index:1000;backdrop-filter:blur(4px);}
+  .modal-overlay.hidden{display:none;}
+  .modal{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius2);width:520px;max-width:95vw;max-height:90vh;overflow-y:auto;box-shadow:0 8px 40px rgba(0,0,0,0.14);}
+  .modal.wide{width:700px;}
+  .modal-header{padding:18px 20px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+  .modal-title{font-size:15px;font-weight:700;}
+  .modal-close{margin-left:auto;background:none;border:none;color:var(--text3);cursor:pointer;font-size:20px;line-height:1;padding:2px 6px;border-radius:4px;}
+  .modal-close:hover{color:var(--text);background:var(--bg3);}
+  .modal-body{padding:20px;}
+  .modal-footer{padding:14px 20px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end;}
+
+  /* FORM */
+  .form-group{margin-bottom:14px;}
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  label{display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.8px;color:var(--text3);margin-bottom:6px;}
+  input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--border2);border-radius:var(--radius);padding:8px 12px;font-family:var(--mono);font-size:13px;color:var(--text);outline:none;transition:border-color 0.15s;}
+  input:focus,select:focus,textarea:focus{border-color:var(--accent);}
+  select option{background:var(--bg3);}
+  textarea{resize:vertical;min-height:60px;font-family:var(--font);font-size:13px;}
+  .form-divider{border:none;border-top:1px solid var(--border);margin:16px 0;}
+
+  /* PORT ROWS in connection modal */
+  .port-row-list{display:flex;flex-direction:column;gap:6px;margin-top:8px;}
+  .port-row{display:grid;grid-template-columns:1fr 1fr 1.2fr 1.3fr 32px;gap:8px;align-items:center;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:6px 10px;}
+  .port-row input,
+  .port-row select{background:var(--bg2);border:1px solid var(--border2);}
+  .port-row-del{width:28px;height:28px;border-radius:4px;background:none;border:1px solid var(--border);color:var(--text3);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;transition:all 0.15s;}
+  .port-row-del:hover{border-color:var(--red);color:var(--red);}
+
+  /* DETAIL PANEL */
+  .detail-panel{width:300px;background:var(--bg2);border-left:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto;transform:translateX(100%);transition:transform 0.2s;}
+  .detail-panel.open{transform:translateX(0);}
+  .detail-header{padding:16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+  .detail-title{font-size:14px;font-weight:700;}
+  .detail-close{margin-left:auto;background:none;border:none;color:var(--text3);cursor:pointer;font-size:18px;padding:2px 6px;border-radius:4px;}
+  .detail-close:hover{color:var(--text);background:var(--bg3);}
+  .detail-body{padding:16px;flex:1;}
+  .detail-field{margin-bottom:12px;}
+  .detail-field-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:4px;}
+  .detail-field-value{font-size:13px;font-family:var(--mono);color:var(--text);word-break:break-all;}
+  .detail-badge{display:inline-flex;align-items:center;padding:3px 8px;border-radius:20px;font-size:11px;font-family:var(--mono);background:var(--bg4);border:1px solid var(--border2);color:var(--text2);margin:2px 2px 2px 0;}
+  .detail-actions{padding:16px;border-top:1px solid var(--border);display:flex;gap:8px;flex-wrap:wrap;}
+
+  /* PORT TABLE in detail panel */
+  .port-table{width:100%;border-collapse:collapse;font-size:11px;font-family:var(--mono);}
+  .port-table th{text-align:left;padding:4px 6px;color:var(--text3);font-weight:600;border-bottom:1px solid var(--border);font-size:9px;text-transform:uppercase;letter-spacing:0.8px;}
+  .port-table td{padding:5px 6px;border-bottom:1px solid var(--border);color:var(--text2);vertical-align:top;}
+  .port-table tr:last-child td{border-bottom:none;}
+  .port-table tr:hover td{background:var(--bg3);}
+  .port-badge{display:inline-block;padding:1px 6px;border-radius:3px;font-size:10px;font-weight:700;}
+
+  /* CONTEXT MENU */
+  .ctx-menu{position:fixed;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius);min-width:160px;z-index:500;box-shadow:0 4px 20px rgba(0,0,0,0.12);display:none;overflow:hidden;}
+  .ctx-item{padding:9px 14px;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:10px;color:var(--text2);transition:all 0.1s;}
+  .ctx-item:hover{background:var(--bg3);color:var(--text);}
+  .ctx-item.danger:hover{background:rgba(248,113,113,0.12);color:var(--red);}
+  .ctx-item svg{width:14px;height:14px;}
+  .ctx-sep{border:none;border-top:1px solid var(--border);margin:4px 0;}
+
+  /* STATUS BAR */
+  .status-bar{height:24px;background:var(--bg2);border-top:1px solid var(--border);display:flex;align-items:center;padding:0 16px;gap:16px;font-size:11px;font-family:var(--mono);color:var(--text3);flex-shrink:0;}
+  .status-dot{width:6px;height:6px;border-radius:50%;background:var(--green);display:inline-block;}
+  .status-item{display:flex;align-items:center;gap:5px;}
+
+  /* NOTIFY */
+  .notify{position:fixed;bottom:36px;right:20px;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius);padding:10px 16px;font-size:13px;color:var(--text);z-index:2000;transform:translateY(20px);opacity:0;transition:all 0.2s;box-shadow:0 4px 16px rgba(0,0,0,0.1);max-width:300px;}
+  .notify.show{opacity:1;transform:translateY(0);}
+  .notify.success{border-color:var(--green);color:var(--green);}
+  .notify.error{border-color:var(--red);color:var(--red);}
+
+  /* AUTOSAVE */
+  .dirty-badge{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;letter-spacing:0.4px;color:var(--orange);padding:3px 9px;border-radius:20px;background:rgba(245,158,11,0.15);border:1px solid rgba(245,158,11,0.4);cursor:default;white-space:nowrap;animation:dirty-pulse 2s infinite;}
+  .dirty-badge.hidden{display:none!important;}
+  @keyframes dirty-pulse{0%,100%{opacity:1}50%{opacity:.65}}
+  .restore-banner{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:300;background:var(--bg2);border:1px solid var(--accent2);border-radius:8px;padding:10px 16px;display:flex;align-items:center;gap:12px;font-size:12px;box-shadow:0 4px 16px rgba(0,0,0,0.1);white-space:nowrap;}
+  .restore-banner.hidden{display:none;}
+  .restore-banner strong{color:var(--accent);}
+
+  /* MODE BADGE */
+  .mode-badge{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:3px 8px;border-radius:4px;background:var(--bg3);border:1px solid var(--border);color:var(--text3);transition:all 0.2s;}
+  .mode-badge.connect-mode{background:rgba(52,211,153,0.15);border-color:var(--green);color:var(--green);}
+  body.readonly .edit-only{display:none!important;}
+
+  /* EMPTY STATE */
+  .empty-state{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--text3);pointer-events:none;}
+  .empty-state-icon{font-size:48px;opacity:0.3;}
+  .empty-state-text{font-size:14px;font-weight:500;}
+  .empty-state-sub{font-size:12px;color:var(--text3);opacity:0.6;}
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar{width:6px;height:6px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+  ::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+  ::-webkit-scrollbar-thumb:hover{background:var(--text3);}
+
+  /* PORT OVERVIEW TABLE (table view) */
+  .tbl-view{flex:1;overflow:auto;padding:24px;}
+  .tbl-view h2{font-size:16px;font-weight:700;margin-bottom:16px;color:var(--text);}
+  .tbl-filter{display:flex;gap:10px;margin-bottom:16px;align-items:center;}
+  .tbl-filter input{max-width:260px;background:var(--bg3);border:1px solid var(--border2);border-radius:6px;padding:7px 12px;font-family:var(--mono);font-size:12px;color:var(--text);outline:none;}
+  .tbl-filter input:focus{border-color:var(--accent);}
+  .overview-table{width:100%;border-collapse:collapse;font-size:12px;font-family:var(--mono);}
+  .overview-table th{text-align:left;padding:8px 12px;color:var(--text3);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg);z-index:2;}
+  .overview-table td{padding:7px 12px;border-bottom:1px solid var(--border);color:var(--text2);vertical-align:middle;}
+  .overview-table tr:hover td{background:var(--bg3);}
+  .overview-table .dev-cell{font-weight:600;color:var(--text);}
+  .badge-proto{display:inline-block;padding:2px 7px;border-radius:3px;font-size:10px;font-weight:700;margin-right:3px;}
+  .dir-arrow{color:var(--accent);font-size:20px;font-weight:700;text-align:center;}
+
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">OT<span>topo</span></div>
+  <div class="mode-badge" id="modeBadge">View</div>
+  <div class="header-actions">
+    <button class="btn active-nav" id="navTopology" onclick="switchView('topology')">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="3" cy="3" r="1.5"/><circle cx="13" cy="3" r="1.5"/><circle cx="8" cy="13" r="1.5"/><path d="M4.5 3h7M3 4.5l5 7M13 4.5l-5 7"/></svg>
+      Topology
+    </button>
+    <button class="btn" id="navPorts" onclick="switchView('ports')">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="1" y="3" width="14" height="10" rx="1.5"/><path d="M5 7h6M5 10h4"/></svg>
+      Port Overview
+    </button>
+    <button class="btn" id="navDevices" onclick="switchView('devices')">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="1" y="2" width="14" height="3.5" rx="1"/><rect x="1" y="6.5" width="14" height="3.5" rx="1"/><rect x="1" y="11" width="14" height="3.5" rx="1"/></svg>
+      Device Overview
+    </button>
+    <div style="width:1px;height:24px;background:var(--border);margin:0 4px;"></div>
+    <button class="btn edit-only" onclick="showAddZoneModal()">
+      <svg viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="1" width="14" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 2"/><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      Zone
+    </button>
+    <button class="btn edit-only" id="connectBtn" onclick="toggleConnectMode()">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 8h5m7 0h-5m-2-3v6"/></svg>
+      Connection
+    </button>
+    <div class="edit-only" style="width:1px;height:24px;background:var(--border);margin:0 4px;"></div>
+    <button class="btn" onclick="exportData('json')">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M9 2H5a1 1 0 00-1 1v10a1 1 0 001 1h6a1 1 0 001-1V6L9 2zM9 2v4h4M8 10v3M6.5 11.5L8 13l1.5-1.5"/></svg>
+      JSON
+    </button>
+    <button class="btn" onclick="exportData('xml')">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M9 2H5a1 1 0 00-1 1v10a1 1 0 001 1h6a1 1 0 001-1V6L9 2zM9 2v4h4M5 9l-1 1 1 1M11 9l1 1-1 1M9 9l-2 4"/></svg>
+      XML
+    </button>
+    <button class="btn" onclick="exportWebsite()" title="Export as standalone interactive HTML page">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c1.8 1.8 2.7 4.1 2.7 6.5s-.9 4.7-2.7 6.5c-1.8-1.8-2.7-4.1-2.7-6.5S6.2 3.3 8 1.5z"/></svg>
+      Website
+    </button>
+    <button class="btn edit-only" onclick="triggerImport()">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 11v2a1 1 0 001 1h10a1 1 0 001-1v-2M8 2v8M5.5 7.5L8 10l2.5-2.5"/></svg>
+      Import
+    </button>
+    <input type="file" id="importFile" accept=".json,.xml" style="display:none" onchange="importData(event)">
+    <div id="dirtyBadge" class="dirty-badge hidden edit-only" title="Changes not yet exported as file – save as JSON or XML!">⚠ Not exported</div>
+  </div>
+</header>
+
+<div class="main">
+
+  <!-- ── TOPOLOGY VIEW ── -->
+  <div class="view active" id="viewTopology" style="flex:1;">
+
+    <!-- sidebar -->
+    <div class="sidebar">
+      <div class="sidebar-section edit-only">
+        <div class="sidebar-title" onclick="toggleSection(this)">
+          Device Palette
+          <svg class="toggle-icon" width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><path d="M2 4l4 4 4-4"/></svg>
+        </div>
+        <div class="sidebar-content" id="devicePalette"></div>
+      </div>
+      <div class="sidebar-section edit-only">
+        <div class="sidebar-title" onclick="toggleSection(this)">
+          Annotations
+          <svg class="toggle-icon" width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><path d="M2 4l4 4 4-4"/></svg>
+        </div>
+        <div class="sidebar-content" style="padding:8px;">
+          <div class="device-item" draggable="true" ondragstart="notePaletteDragStart(event)" style="cursor:grab">
+            <div class="device-icon" style="background:#1a1600;border:1px dashed #b09010;font-size:16px">☁</div>
+            <span>Note / Annotation</span>
+          </div>
+        </div>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-title" onclick="toggleSection(this)">
+          Zones
+          <svg class="toggle-icon" width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><path d="M2 4l4 4 4-4"/></svg>
+        </div>
+        <div class="sidebar-content" id="zoneList" style="padding-top:8px;">
+          <div style="font-size:12px;color:var(--text3);padding:0 8px 8px;">No zones</div>
+        </div>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-title" onclick="toggleSection(this)">
+          Connections
+          <svg class="toggle-icon" width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><path d="M2 4l4 4 4-4"/></svg>
+        </div>
+        <div class="sidebar-content" id="connList" style="padding-top:8px;">
+          <div style="font-size:12px;color:var(--text3);padding:0 8px 8px;">No connections</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- canvas -->
+    <div class="canvas-wrap" id="canvasWrap" ondragover="event.preventDefault()" ondrop="handleDrop(event)">
+      <div id="restoreBanner" class="restore-banner hidden">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round"><path d="M8 14A6 6 0 108 2a6 5.5 0 00-5.95 5.25"/><path d="M2 8.5V5.5h3"/><path d="M8 5v3.5l2 2"/></svg>
+        <span>Last draft from <strong id="restoreBannerTime"></strong> found.</span>
+        <button class="btn primary" style="padding:4px 12px;font-size:11px" onclick="restoreAutosave()">Restore</button>
+        <button class="btn" style="padding:4px 10px;font-size:11px" onclick="dismissRestoreBanner()">Discard</button>
+      </div>
+      <div id="canvas">
+        <svg id="connections-svg" width="10000" height="10000">
+          <defs>
+            <marker id="arr-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+              <path d="M1 1L8 5L1 9" fill="none" stroke="#5b9cf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </marker>
+            <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+              <path d="M1 1L8 5L1 9" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </marker>
+            <marker id="arr-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+              <path d="M1 1L8 5L1 9" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </marker>
+            <marker id="arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+              <path d="M1 1L8 5L1 9" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </marker>
+            <marker id="arr-both-start" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+              <path d="M9 1L2 5L9 9" fill="none" stroke="#5b9cf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </marker>
+          </defs>
+          <path id="tempLine" d="" stroke="var(--green)" stroke-width="1.5" stroke-dasharray="6 4" fill="none" opacity="0"/>
+        </svg>
+      </div>
+      <div id="selectionRect" class="selection-rect"></div>
+      <div class="empty-state" id="emptyState">
+        <div class="empty-state-icon">⬡</div>
+        <div class="empty-state-text">Topology is empty</div>
+        <div class="empty-state-sub">Add zones → Drag devices → Connect</div>
+      </div>
+      <div class="canvas-controls">
+        <button class="canvas-btn" onclick="zoomIn()" title="Zoom In">+</button>
+        <button class="canvas-btn" onclick="zoomOut()" title="Zoom Out">−</button>
+        <button class="canvas-btn" onclick="resetView()" title="Reset" style="font-size:13px;">⌂</button>
+        <button class="canvas-btn" onclick="fitAll()" title="Fit all" style="font-size:12px;">⊞</button>
+      </div>
+    </div>
+
+    <!-- detail panel -->
+    <div class="detail-panel" id="detailPanel">
+      <div class="detail-header">
+        <div class="detail-title" id="detailTitle">Device</div>
+        <button class="detail-close" onclick="closeDetail()">×</button>
+      </div>
+      <div class="detail-body" id="detailBody"></div>
+      <div class="detail-actions" id="detailActions"></div>
+    </div>
+  </div>
+
+  <!-- ── PORT OVERVIEW VIEW ── -->
+  <div class="view" id="viewPorts" style="flex:1;">
+    <div class="tbl-view">
+      <h2>Port Overview · All Devices and Connections</h2>
+      <div class="tbl-filter">
+        <input type="text" id="portFilter" placeholder="Search by device, port, protocol..." oninput="renderPortTable()">
+        <button class="btn" onclick="renderPortTable()">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="7" cy="7" r="4"/><path d="M11 11l3 3"/></svg>
+          Refresh
+        </button>
+        <button class="btn" onclick="exportPortTable()">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M9 2H5a1 1 0 00-1 1v10a1 1 0 001 1h6a1 1 0 001-1V6L9 2zM9 2v4h4"/></svg>
+          CSV
+        </button>
+      </div>
+      <div id="portTableContainer"></div>
+    </div>
+  </div>
+
+  <!-- ── DEVICE OVERVIEW VIEW ── -->
+  <div class="view" id="viewDevices" style="flex:1;">
+    <div class="tbl-view">
+      <h2>Device Overview · All Devices and Details</h2>
+      <div class="tbl-filter">
+        <input type="text" id="deviceFilter" placeholder="Search by name, IP, type, zone..." oninput="renderDeviceTable()">
+        <button class="btn" onclick="renderDeviceTable()">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="7" cy="7" r="4"/><path d="M11 11l3 3"/></svg>
+          Refresh
+        </button>
+        <button class="btn" onclick="exportDeviceTable()">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M9 2H5a1 1 0 00-1 1v10a1 1 0 001 1h6a1 1 0 001-1V6L9 2zM9 2v4h4"/></svg>
+          CSV
+        </button>
+      </div>
+      <div id="deviceTableContainer"></div>
+    </div>
+  </div>
+
+</div>
+
+<div class="status-bar">
+  <div class="status-item"><span class="status-dot"></span> Ready</div>
+  <div class="status-item" id="statZones">0 Zones</div>
+  <div class="status-item" id="statDevices">0 Devices</div>
+  <div class="status-item" id="statConns">0 Connections</div>
+  <div style="margin-left:auto" id="zoomLabel">100%</div>
+</div>
+
+<!-- CONTEXT MENU -->
+<div class="ctx-menu" id="ctxMenu">
+  <div class="ctx-item" id="ctxEdit" onclick="ctxAction('edit')">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M11 2l3 3-9 9H2v-3L11 2z"/></svg>
+    Edit
+  </div>
+  <div class="ctx-item" id="ctxConnect" onclick="ctxAction('connect')">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 8h12M8 2v12"/></svg>
+    Start connection
+  </div>
+  <div class="ctx-item" id="ctxDuplicate" onclick="ctxAction('duplicate')">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="5" y="5" width="9" height="9" rx="1.5"/><path d="M11 5V3a1 1 0 00-1-1H3a1 1 0 00-1 1v7a1 1 0 001 1h2"/></svg>
+    Duplicate
+  </div>
+  <hr class="ctx-sep">
+  <div class="ctx-item danger" onclick="ctxAction('delete')">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 4h12M5 4V2h6v2M6 7v5M10 7v5M4 4l1 9h6l1-9"/></svg>
+    Delete
+  </div>
+</div>
+
+<!-- ── MODALS ── -->
+
+<!-- ZONE -->
+<div class="modal-overlay hidden" id="zoneModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="zoneModalTitle">Add Zone</div>
+      <button class="modal-close" onclick="closeModal('zoneModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="zoneEditId">
+      <div class="form-group"><label>Name</label><input type="text" id="zoneName" placeholder="e.g. Control Cabinet 1"></div>
+      <div class="form-group">
+        <label>Border Color</label>
+        <input type="color" id="zoneColor" value="#2563eb">
+      </div>
+      <div class="form-group"><label>Notes</label><textarea id="zoneNotes" placeholder="Description, location..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('zoneModal')">Cancel</button>
+      <button class="btn primary" onclick="saveZone()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- DEVICE -->
+<div class="modal-overlay hidden" id="deviceModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="deviceModalTitle">Add Device</div>
+      <button class="modal-close" onclick="closeModal('deviceModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="deviceEditId">
+      <input type="hidden" id="deviceType">
+      <input type="hidden" id="deviceZone">
+      <div class="form-row">
+        <div class="form-group"><label>Name *</label><input type="text" id="deviceName" placeholder="e.g. PLC-01"></div>
+        <div class="form-group">
+          <label>Type</label>
+          <select id="deviceTypeSelect" onchange="document.getElementById('deviceType').value=this.value">
+            <option value="plc">PLC</option>
+            <option value="profinet">Profinet</option>
+            <option value="profibus">Profibus</option>
+            <option value="ethernet">Ethernet</option>
+            <option value="wlan">WLAN / WiFi</option>
+            <option value="hmi">HMI</option>
+            <option value="firewall">Firewall</option>
+            <option value="switch">Switch</option>
+            <option value="router">Router</option>
+            <option value="server">Server</option>
+            <option value="pc">PC / Tablet</option>
+            <option value="customer-net">Customer Network</option>
+            <option value="vpn">VPN</option>
+            <option value="other">Other</option>
+            <optgroup label="──────────────────">
+            <option value="safety">Safety PLC (legacy)</option>
+            <option value="io-module">I/O Module (legacy)</option>
+            <option value="drive">Drive (legacy)</option>
+            <option value="sensor">Sensor (legacy)</option>
+            <option value="camera">Camera (legacy)</option>
+            <option value="ups">UPS (legacy)</option>
+            </optgroup>
+          </select>
+        </div>
+      </div>
+      <hr class="form-divider">
+      <div class="form-row">
+        <div class="form-group"><label>IP Address</label><input type="text" id="deviceIP" placeholder="192.168.1.10"></div>
+        <div class="form-group"><label>NAT IP</label><input type="text" id="deviceNAT" placeholder="10.0.0.10"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Subnet</label><input type="text" id="deviceSubnet" placeholder="255.255.255.0"></div>
+        <div class="form-group"><label>Gateway</label><input type="text" id="deviceGW" placeholder="192.168.1.1"></div>
+      </div>
+      <hr class="form-divider">
+      <div class="form-group"><label>Ethernet Ports</label><input type="number" id="devicePorts" value="2" min="0" max="48"></div>
+      <div class="form-group"><label>Location</label><input type="text" id="deviceLocation" placeholder="e.g. Cabinet A, Rack 3"></div>
+      <div class="form-group"><label>Notes</label><textarea id="deviceNotes" placeholder="Hardware version, remarks..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('deviceModal')">Cancel</button>
+      <button class="btn primary" onclick="saveDevice()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONNECTION (with multi-port rows) -->
+<div class="modal-overlay hidden" id="connModal">
+  <div class="modal wide">
+    <div class="modal-header">
+      <div class="modal-title" id="connModalTitle">Configure Connection</div>
+      <button class="modal-close" onclick="closeModal('connModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="connEditId">
+      <input type="hidden" id="connFrom">
+      <input type="hidden" id="connTo">
+      <input type="hidden" id="connFromPort">
+      <input type="hidden" id="connToPort">
+      <div id="connDeviceInfo" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px 14px;margin-bottom:16px;font-family:var(--mono);font-size:12px;color:var(--text2);"></div>
+      <div style="display:grid;grid-template-columns:1fr 0.65fr 1.5fr;gap:12px;margin-bottom:14px;">
+        <div class="form-group" style="margin-bottom:0">
+          <label>Direction</label>
+          <select id="connDir">
+            <option value="out">→ Outbound (A→B)</option>
+            <option value="in">← Inbound (B→A)</option>
+            <option value="both">↔ Bidirectional</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label>VLAN</label>
+          <input type="text" id="connVlan" placeholder="e.g. 10">
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label>Comment</label>
+          <input type="text" id="connComment" placeholder="Purpose of this connection...">
+        </div>
+      </div>
+
+      <!-- Port rows -->
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+        <label style="margin:0;">TCP/IP Ports</label>
+        <button class="btn" onclick="addPortRow()" style="padding:4px 10px;font-size:11px;">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:12px;height:12px;"><path d="M8 3v10M3 8h10"/></svg>
+          Add Port
+        </button>
+      </div>
+      <!-- column headers -->
+      <div style="display:grid;grid-template-columns:1fr 1fr 1.2fr 1.3fr 32px;gap:8px;padding:0 2px 4px;">
+        <span style="font-size:9px;text-transform:uppercase;letter-spacing:.8px;color:var(--text3);font-weight:700;">Protocol</span>
+        <span style="font-size:9px;text-transform:uppercase;letter-spacing:.8px;color:var(--text3);font-weight:700;">Source Port</span>
+        <span style="font-size:9px;text-transform:uppercase;letter-spacing:.8px;color:var(--text3);font-weight:700;">Target Port</span>
+        <span style="font-size:9px;text-transform:uppercase;letter-spacing:.8px;color:var(--text3);font-weight:700;">Comment</span>
+        <span></span>
+      </div>
+      <div class="port-row-list" id="portRowList"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('connModal')">Cancel</button>
+      <button class="btn primary" onclick="saveConnection()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="noteModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="noteModalTitle">Add Note</div>
+      <button class="modal-close" onclick="closeModal('noteModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="noteEditId">
+      <div class="form-group"><label>Text</label><textarea id="noteText" placeholder="Enter note text..." style="min-height:90px"></textarea></div>
+      <div class="form-group"><label>Color</label><input type="color" id="noteColor" value="#ffd700"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('noteModal')">Cancel</button>
+      <button class="btn primary" onclick="saveNote()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="notify" id="notify"></div>
+
+<script>
+// Pristine copy of this document, captured before any dynamic content is
+// rendered — used by exportWebsite() to produce a standalone viewer build.
+const PRISTINE_HTML = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+const READONLY = !!window.__READONLY__;
+
+// ═══════════════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════════════
+let state = {
+  zones: {},
+  devices: {},
+  connections: {},  // conn: { id, from, to, dir, comment, portMappings:[{proto,portFrom,portTo}] }
+  notes: {},        // note: { id, text, color, x, y, ax, ay }
+  nextId: 1
+};
+let ui = {
+  zoom:1, panX:40, panY:40,
+  connectMode:false, connectFrom:null,
+  dragging:null, dragOffX:0, dragOffY:0, dragType:null,
+  dragOffsets:{}, didDrag:false,
+  selectedDevices:new Set(),
+  selectedConn:null, ctxTarget:null, ctxTargetType:null
+};
+
+// ═══════════════════════════════════════════════════════════════
+//  CONSTANTS
+// ═══════════════════════════════════════════════════════════════
+const DEVICE_DEFS = [
+  // ── Palette items ──────────────────────────────────────────────
+  {type:'plc',         label:'PLC',              icon:'<span style="font-size:13px;font-weight:700;font-family:var(--mono);letter-spacing:-0.5px;color:#93c5fd">PLC</span>',  color:'#1a3a72', border:'#5b9cf6'},
+  {type:'profinet',    label:'Profinet',         icon:'<span style="font-size:14px;font-weight:700;font-family:var(--mono);letter-spacing:-0.5px;color:#86efac">PN</span>',   color:'#0a3018', border:'#34d399'},
+  {type:'profibus',    label:'Profibus',         icon:'<span style="font-size:14px;font-weight:700;font-family:var(--mono);letter-spacing:-0.5px;color:#c4b5fd">PB</span>',   color:'#1a0a3a', border:'#a78bfa'},
+  {type:'ethernet',    label:'Ethernet',         icon:'<span style="font-size:11px;font-weight:700;font-family:var(--mono);letter-spacing:-0.5px;color:#99f6e4">ETH</span>',  color:'#0a2828', border:'#2dd4bf'},
+  {type:'wlan',        label:'WLAN / WiFi',      icon:'<span style="font-size:10px;font-weight:700;font-family:var(--mono);letter-spacing:-0.5px;color:#93c5fd">WIFI</span>', color:'#1a3a72', border:'#5b9cf6'},
+  {type:'hmi',         label:'HMI',              icon:'<span style="font-size:13px;font-weight:700;font-family:var(--mono);letter-spacing:-0.5px;color:#7dd3fc">HMI</span>',  color:'#0a2030', border:'#38bdf8'},
+  {type:'firewall',    label:'Firewall',         icon:'<span style="font-size:14px;font-weight:700;font-family:var(--mono);letter-spacing:-0.5px;color:#fca5a5">FW</span>',   color:'#3a0a0a', border:'#f87171'},
+  {type:'switch',      label:'Switch',           icon:'<span style="font-size:14px;font-weight:700;font-family:var(--mono);letter-spacing:-0.5px;color:#86efac">SW</span>',   color:'#0a2818', border:'#34d399'},
+  {type:'router',      label:'Router',           icon:'<span style="font-size:14px;font-weight:700;font-family:var(--mono);letter-spacing:-0.5px;color:#fcd34d">RT</span>',   color:'#2a1e00', border:'#fbbf24'},
+  {type:'server',      label:'Server',           icon:'🗄️',  color:'#18103a', border:'#a78bfa'},
+  {type:'pc',          label:'PC / Tablet',      icon:'💻',  color:'#0a2828', border:'#2dd4bf'},
+  {type:'customer-net',label:'Customer Network', icon:'🌐',  color:'#0a2818', border:'#34d399'},
+  {type:'vpn',         label:'VPN',              icon:'🔐',  color:'#1a0828', border:'#a78bfa'},
+  {type:'other',       label:'Other',            icon:'📦',  color:'#252c3a', border:'#6b7280'},
+  // ── Legacy (hidden from palette, kept for import compatibility) ─
+  {type:'safety',      label:'Safety PLC',   icon:'🔰',  color:'#2a1000', border:'#f59e0b', hidden:true},
+  {type:'io-module',   label:'I/O Module',   icon:'🎛️',  color:'#0a1a28', border:'#2dd4bf', hidden:true},
+  {type:'drive',       label:'Drive',        icon:'⚡',  color:'#1e1400', border:'#f59e0b', hidden:true},
+  {type:'sensor',      label:'Sensor',       icon:'📊',  color:'#1a1a00', border:'#a3e635', hidden:true},
+  {type:'camera',      label:'Camera',       icon:'📷',  color:'#1a0828', border:'#e879f9', hidden:true},
+  {type:'ups',         label:'UPS',          icon:'🔋',  color:'#0a2818', border:'#34d399', hidden:true},
+];
+const ZONE_DEFS = [
+  {type:'cabinet',   label:'Cabinet',     color:'#5b9cf6', bg:'rgba(91,156,246,0.1)'},
+  {type:'field',     label:'Field',       color:'#34d399', bg:'rgba(52,211,153,0.1)'},
+  {type:'office',    label:'Office',      color:'#fbbf24', bg:'rgba(251,191,36,0.1)'},
+  {type:'server',    label:'Server Room', color:'#a78bfa', bg:'rgba(167,139,250,0.1)'},
+  {type:'dmz',       label:'DMZ',         color:'#f87171', bg:'rgba(248,113,113,0.1)'},
+  {type:'production',label:'Production',  color:'#f59e0b', bg:'rgba(245,158,11,0.1)'},
+  {type:'custom',    label:'Custom',      color:'#8899b8', bg:'rgba(136,153,184,0.1)'},
+];
+const PROTO_COLORS = {
+  tcp:'#5b9cf6', udp:'#34d399', 'tcp/udp':'#a78bfa',
+  profinet:'#f59e0b', modbus:'#fbbf24', opcua:'#f87171',
+  http:'#34d399', https:'#10b981', ssh:'#5b9cf6',
+  snmp:'#a78bfa', other:'#8899b8'
+};
+const PROTO_ARROWS = {
+  tcp:'arr-cyan', udp:'arr-green', 'tcp/udp':'arr-purple',
+  profinet:'arr-orange', modbus:'arr-orange', opcua:'arr-orange',
+  http:'arr-green', https:'arr-green', ssh:'arr-cyan',
+  snmp:'arr-purple', other:'arr-cyan'
+};
+
+const uid = () => 'id_' + (state.nextId++);
+const getDef = (type, defs) => defs.find(d => d.type === type) || defs[defs.length-1];
+const hexToRgba = (hex, alpha) => {
+  const r=parseInt((hex||'#5b9cf6').slice(1,3),16),g=parseInt((hex||'#5b9cf6').slice(3,5),16),b=parseInt((hex||'#5b9cf6').slice(5,7),16);
+  return `rgba(${r},${g},${b},${alpha})`;
+};
+
+// ═══════════════════════════════════════════════════════════════
+//  VIEW SWITCHING
+// ═══════════════════════════════════════════════════════════════
+function switchView(v) {
+  document.getElementById('viewTopology').classList.toggle('active', v === 'topology');
+  document.getElementById('viewPorts').classList.toggle('active', v === 'ports');
+  document.getElementById('viewDevices').classList.toggle('active', v === 'devices');
+  document.getElementById('navTopology').classList.toggle('active-nav', v === 'topology');
+  document.getElementById('navPorts').classList.toggle('active-nav', v === 'ports');
+  document.getElementById('navDevices').classList.toggle('active-nav', v === 'devices');
+  if (v === 'ports') renderPortTable();
+  if (v === 'devices') renderDeviceTable();
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  PALETTE
+// ═══════════════════════════════════════════════════════════════
+function renderPalette() {
+  document.getElementById('devicePalette').innerHTML = DEVICE_DEFS.filter(d=>!d.hidden).map(d => `
+    <div class="device-item" draggable="true"
+      ondragstart="paletteDragStart(event,'${d.type}')"
+      ondblclick="addDeviceQuick('${d.type}')">
+      <div class="device-icon" style="background:${d.color};border:1px solid ${d.border}">${d.icon}</div>
+      <span>${d.label}</span>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  ZONES
+// ═══════════════════════════════════════════════════════════════
+function showAddZoneModal(editId=null) {
+  if(READONLY) return;
+  document.getElementById('zoneEditId').value = editId||'';
+  if (editId) {
+    const z = state.zones[editId];
+    document.getElementById('zoneModalTitle').textContent = 'Edit Zone';
+    document.getElementById('zoneName').value = z.name;
+    document.getElementById('zoneColor').value = z.color || '#5b9cf6';
+    document.getElementById('zoneNotes').value = z.notes||'';
+  } else {
+    document.getElementById('zoneModalTitle').textContent = 'Add Zone';
+    document.getElementById('zoneName').value = '';
+    document.getElementById('zoneColor').value = '#5b9cf6';
+    document.getElementById('zoneNotes').value = '';
+  }
+  openModal('zoneModal');
+  setTimeout(() => document.getElementById('zoneName').focus(), 50);
+}
+
+function saveZone() {
+  const name = document.getElementById('zoneName').value.trim();
+  if (!name) { notify('Name is required','error'); return; }
+  const editId = document.getElementById('zoneEditId').value;
+  const color = document.getElementById('zoneColor').value;
+  const notes = document.getElementById('zoneNotes').value;
+  if (editId) {
+    Object.assign(state.zones[editId], {name,color,notes});
+    renderZone(editId);
+  } else {
+    const id = uid();
+    state.zones[id] = {id,name,color,notes, x:80+Object.keys(state.zones).length*30, y:80+Object.keys(state.zones).length*20, w:340,h:280};
+    createZoneEl(id);
+  }
+  closeModal('zoneModal'); updateSidebar(); updateStats(); hideEmpty();
+  notify('Zone saved','success'); onStateChanged();
+}
+
+function createZoneEl(id) {
+  const z = state.zones[id];
+  const color = z.color || '#5b9cf6';
+  const bg = hexToRgba(color, 0.1);
+  const el = document.createElement('div');
+  el.className='zone'; el.id='zone_'+id;
+  el.style.cssText=`left:${z.x}px;top:${z.y}px;width:${z.w}px;height:${z.h}px;border-color:${color};background:${bg}`;
+  el.innerHTML=`
+    <div class="zone-header" style="color:${color}">
+      <span>${z.name}</span>
+      <button class="zone-edit-btn edit-only" onclick="event.stopPropagation();showAddZoneModal('${id}')" title="Edit">✎</button>
+    </div>
+    <div class="zone-resize edit-only" onmousedown="startZoneResize(event,'${id}')">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <path d="M5 11L11 5M8 11L11 8M11 11V5" stroke="${color}" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+    </div>`;
+  makeDraggable(el,id,'zone');
+  el.addEventListener('contextmenu',e=>{e.preventDefault();showCtx(e,id,'zone');});
+  document.getElementById('canvas').appendChild(el);
+}
+
+function renderZone(id) {
+  const z = state.zones[id];
+  const el = document.getElementById('zone_'+id);
+  if (!el) { createZoneEl(id); return; }
+  const color = z.color || '#5b9cf6';
+  const bg = hexToRgba(color, 0.1);
+  el.style.borderColor=color; el.style.background=bg;
+  const hdr=el.querySelector('.zone-header');
+  hdr.style.color=color;
+  hdr.innerHTML=`<span>${z.name}</span>
+    <button class="zone-edit-btn edit-only" onclick="event.stopPropagation();showAddZoneModal('${id}')" title="Edit">✎</button>`;
+}
+
+function startZoneResize(e,id) {
+  e.preventDefault();e.stopPropagation();
+  const z=state.zones[id], sx=e.clientX,sy=e.clientY,sw=z.w,sh=z.h;
+  const mv=ev=>{z.w=Math.max(200,sw+(ev.clientX-sx)/ui.zoom);z.h=Math.max(150,sh+(ev.clientY-sy)/ui.zoom);const el=document.getElementById('zone_'+id);el.style.width=z.w+'px';el.style.height=z.h+'px';};
+  const up=()=>{document.removeEventListener('mousemove',mv);document.removeEventListener('mouseup',up);onStateChanged();};
+  document.addEventListener('mousemove',mv);document.addEventListener('mouseup',up);
+}
+
+function deleteZone(id) {
+  if(READONLY) return;
+  if(!confirm('Delete zone?')) return;
+  document.getElementById('zone_'+id)?.remove();
+  Object.values(state.devices).forEach(d=>{if(d.zone===id)d.zone=null;});
+  delete state.zones[id]; updateSidebar(); updateStats(); onStateChanged();
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  DEVICES
+// ═══════════════════════════════════════════════════════════════
+let pendingDropType=null, pendingDropX=0, pendingDropY=0;
+let pendingNoteDropX=0, pendingNoteDropY=0;
+
+function paletteDragStart(e,type){e.dataTransfer.setData('deviceType',type);}
+function notePaletteDragStart(e){e.dataTransfer.setData('elementType','note');}
+
+function handleDrop(e) {
+  e.preventDefault();
+  const rect=document.getElementById('canvasWrap').getBoundingClientRect();
+  const deviceType=e.dataTransfer.getData('deviceType');
+  if(deviceType){
+    pendingDropX=(e.clientX-rect.left-ui.panX)/ui.zoom;
+    pendingDropY=(e.clientY-rect.top-ui.panY)/ui.zoom;
+    pendingDropType=deviceType; showDeviceModal(null,deviceType,null);
+    return;
+  }
+  if(e.dataTransfer.getData('elementType')==='note'){
+    pendingNoteDropX=(e.clientX-rect.left-ui.panX)/ui.zoom;
+    pendingNoteDropY=(e.clientY-rect.top-ui.panY)/ui.zoom;
+    showNoteModal();
+  }
+}
+
+function addDeviceQuick(type) {
+  pendingDropX=200+Math.random()*300; pendingDropY=200+Math.random()*200;
+  pendingDropType=type; showDeviceModal(null,type,null);
+}
+
+// Finds a device whose IP already matches `ip` (excluding `excludeId`), or null.
+function findIpConflict(ip,excludeId=null) {
+  if(!ip) return null;
+  return Object.values(state.devices).find(d=>d.id!==excludeId && d.ip===ip)||null;
+}
+
+// Suggests {ip, subnet, gw} for a new device based on the most-used /24 subnet
+// among existing devices: lowest unused last octet, plus the subnet mask and
+// gateway most commonly seen in that subnet (falling back to sensible defaults).
+function suggestDeviceNetwork() {
+  const ipRe=/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
+  const withIp=Object.values(state.devices).filter(d=>ipRe.test(d.ip||''));
+  if(!withIp.length) return null;
+  const groups={};
+  withIp.forEach(d=>{
+    const prefix=d.ip.split('.').slice(0,3).join('.');
+    (groups[prefix]=groups[prefix]||[]).push(d);
+  });
+  let prefix=null,list=[];
+  Object.entries(groups).forEach(([p,l])=>{ if(l.length>list.length){prefix=p;list=l;} });
+  const used=new Set(list.map(d=>parseInt(d.ip.split('.')[3],10)));
+  let octet=null;
+  for(let i=2;i<=254;i++){ if(!used.has(i)){octet=i;break;} }
+  if(octet==null) return null;
+  const mostCommon=vals=>{
+    const counts={};
+    vals.forEach(v=>{ if(v) counts[v]=(counts[v]||0)+1; });
+    const sorted=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+    return sorted.length?sorted[0][0]:'';
+  };
+  return {
+    ip:`${prefix}.${octet}`,
+    subnet:mostCommon(list.map(d=>d.subnet))||'255.255.255.0',
+    gw:mostCommon(list.map(d=>d.gw))||`${prefix}.1`
+  };
+}
+
+function showDeviceModal(editId=null,type=null) {
+  if(READONLY) return;
+  document.getElementById('deviceEditId').value=editId||'';
+  if (editId) {
+    const d=state.devices[editId];
+    document.getElementById('deviceModalTitle').textContent='Edit Device';
+    document.getElementById('deviceName').value=d.name;
+    document.getElementById('deviceTypeSelect').value=d.type;
+    document.getElementById('deviceType').value=d.type;
+    document.getElementById('deviceIP').value=d.ip||'';
+    document.getElementById('deviceNAT').value=d.nat||'';
+    document.getElementById('deviceSubnet').value=d.subnet||'';
+    document.getElementById('deviceGW').value=d.gw||'';
+    document.getElementById('devicePorts').value=d.ports||2;
+    document.getElementById('deviceLocation').value=d.location||'';
+    document.getElementById('deviceNotes').value=d.notes||'';
+  } else {
+    document.getElementById('deviceModalTitle').textContent='Add Device';
+    document.getElementById('deviceName').value='';
+    document.getElementById('deviceTypeSelect').value=type||'plc';
+    document.getElementById('deviceType').value=type||'plc';
+    const sug=suggestDeviceNetwork();
+    document.getElementById('deviceIP').value=sug?.ip||'';
+    document.getElementById('deviceNAT').value='';
+    document.getElementById('deviceSubnet').value=sug?.subnet||'';
+    document.getElementById('deviceGW').value=sug?.gw||'';
+    document.getElementById('devicePorts').value=2;
+    document.getElementById('deviceLocation').value='';
+    document.getElementById('deviceNotes').value='';
+  }
+  openModal('deviceModal');
+  setTimeout(()=>document.getElementById('deviceName').focus(),50);
+}
+
+function saveDevice() {
+  const name=document.getElementById('deviceName').value.trim();
+  if(!name){notify('Name is required','error');return;}
+  const editId=document.getElementById('deviceEditId').value;
+  const type=document.getElementById('deviceTypeSelect').value;
+  const ip=document.getElementById('deviceIP').value.trim();
+  const nat=document.getElementById('deviceNAT').value.trim();
+  const subnet=document.getElementById('deviceSubnet').value.trim();
+  const gw=document.getElementById('deviceGW').value.trim();
+  const ports=parseInt(document.getElementById('devicePorts').value)||0;
+  const location=document.getElementById('deviceLocation').value.trim();
+  const notes=document.getElementById('deviceNotes').value;
+  const conflict=findIpConflict(ip,editId||null);
+  if(conflict && !confirm(`IP address ${ip} is already used by "${conflict.name}".\nSave anyway?`)) return;
+  if (editId) {
+    Object.assign(state.devices[editId],{name,type,ip,nat,subnet,gw,ports,location,notes});
+    renderDevice(editId); updateConnections();
+  } else {
+    const id=uid();
+    state.devices[id]={id,name,type,ip,nat,subnet,gw,ports,location,notes,x:pendingDropX-60,y:pendingDropY-60,zone:null};
+    createDeviceEl(id);
+  }
+  closeModal('deviceModal'); updateSidebar(); updateStats(); hideEmpty();
+  notify('Device saved','success'); pendingDropType=null; onStateChanged();
+}
+
+function createDeviceEl(id) {
+  const d=state.devices[id], def=getDef(d.type,DEVICE_DEFS);
+  const el=document.createElement('div');
+  el.className='device'; el.id='dev_'+id;
+  el.style.left=d.x+'px'; el.style.top=d.y+'px';
+  el.innerHTML=deviceHTML(d,def);
+  makeDraggable(el,id,'device');
+  el.addEventListener('click',e=>{
+    if(ui.didDrag){ui.didDrag=false;return;}
+    if(e.target.closest('.port-pip')) return;
+    if(ui.connectMode) handleConnectClick(id);
+    else selectDevice(id, e.shiftKey||e.ctrlKey||e.metaKey);
+  });
+  el.addEventListener('contextmenu',e=>{e.preventDefault();showCtx(e,id,'device');});
+  document.getElementById('canvas').appendChild(el);
+}
+
+function deviceHTML(d,def) {
+  const portCount=Math.min(d.ports||0,24);
+  let stripHTML='';
+  if (portCount>0) {
+    const pips=Array.from({length:portCount},(_,i)=>{
+      const connInfo=getPortConnInfo(d.id,i);
+      const used=!!connInfo;
+      return `<div class="port-pip ${used?'used':''}"
+        onmouseenter="showPipTooltip(this,'${d.id}',${i})"
+        onmouseleave="hidePipTooltip(this)"
+        onclick="event.stopPropagation();pipClick('${d.id}',${i})"
+      >${i+1}</div>`;
+    }).join('');
+    stripHTML=`<div class="device-port-strip">${pips}</div>`;
+  }
+  return `
+    <div class="device-body">
+      <div class="device-icon-wrap" style="background:${def.color};border:1px solid ${def.border}">${def.icon}</div>
+      <div class="device-name" title="${d.name}">${d.name}</div>
+      ${d.ip?`<div class="device-ip">${d.ip}${d.nat?' / '+d.nat:''}</div>`:''}
+    </div>
+    ${stripHTML}`;
+}
+
+// Returns array of {connId, partnerName, portMappings} for a given device+ethPort.
+// Only connections explicitly assigned to THIS physical Ethernet port are returned —
+// each connection occupies exactly one port per side (the one that was clicked).
+function getPortConnInfo(deviceId,ethPort) {
+  const hits=[];
+  for (const c of Object.values(state.connections)) {
+    const isFrom=c.from===deviceId && c.fromPort===ethPort;
+    const isTo=c.to===deviceId && c.toPort===ethPort;
+    if (!isFrom&&!isTo) continue;
+    const partner=isFrom?state.devices[c.to]:state.devices[c.from];
+    hits.push({connId:c.id, partnerName:partner?.name||'?', portMappings:c.portMappings||[]});
+  }
+  return hits.length>0?hits:null;
+}
+
+// First free (unused) Ethernet port index on a device, or null if none available
+function firstFreePort(deviceId) {
+  const d=state.devices[deviceId]; if(!d) return null;
+  const count=Math.min(d.ports||0,24);
+  for(let i=0;i<count;i++){ if(!getPortConnInfo(deviceId,i)) return i; }
+  return null;
+}
+
+function showPipTooltip(el,deviceId,ethPort) {
+  const info=getPortConnInfo(deviceId,ethPort);
+  let html;
+  if (!info) {
+    html=`<span style="color:var(--text3)">Eth ${ethPort+1} – not connected</span>`;
+  } else {
+    const lines=info.map(h=>{
+      const ports=h.portMappings.map(pm=>
+        `<span style="color:${PROTO_COLORS[pm.proto]||'#8892aa'}">${pm.proto?.toUpperCase()} ${pm.portFrom||'*'}:${pm.portTo||'*'}</span>`
+      ).join(' ');
+      return `↔ <b>${h.partnerName}</b>${ports?' – '+ports:''}`;
+    });
+    html=`<div style="color:var(--accent);margin-bottom:3px;font-size:9px;text-transform:uppercase;letter-spacing:.8px">Eth ${ethPort+1}</div>`+lines.join('<br>');
+  }
+  let tt=el.querySelector('.pip-tt');
+  if(!tt){tt=document.createElement('div');tt.className='pip-tt';el.appendChild(tt);}
+  tt.innerHTML=html;
+}
+function hidePipTooltip(el){el.querySelector('.pip-tt')?.remove();}
+
+function pipClick(deviceId,ethPort) {
+  if(ui.connectMode) handleConnectClick(deviceId,ethPort);
+}
+
+function renderDevice(id) {
+  const d=state.devices[id], def=getDef(d.type,DEVICE_DEFS);
+  const el=document.getElementById('dev_'+id);
+  if(!el){createDeviceEl(id);return;}
+  el.innerHTML=deviceHTML(d,def);
+  el.style.left=d.x+'px'; el.style.top=d.y+'px';
+}
+
+function selectDevice(id, addToSelection=false) {
+  if (!addToSelection) {
+    ui.selectedDevices.clear();
+    document.querySelectorAll('.device.selected').forEach(e=>e.classList.remove('selected'));
+  }
+  if (addToSelection && ui.selectedDevices.has(id)) {
+    ui.selectedDevices.delete(id);
+    document.getElementById('dev_'+id)?.classList.remove('selected');
+  } else {
+    ui.selectedDevices.add(id);
+    document.getElementById('dev_'+id)?.classList.add('selected');
+  }
+  if (ui.selectedDevices.size===1) showDeviceDetail([...ui.selectedDevices][0]);
+  else if (ui.selectedDevices.size>1) showMultiSelectInfo();
+  else closeDetail();
+}
+
+function showMultiSelectInfo() {
+  document.getElementById('detailTitle').textContent=`${ui.selectedDevices.size} Devices Selected`;
+  document.getElementById('detailBody').innerHTML=`
+    <div style="color:var(--text2);font-size:12px;line-height:1.8;margin-bottom:8px">
+      ${[...ui.selectedDevices].map(id=>`<div>• ${state.devices[id]?.name||'?'}</div>`).join('')}
+    </div>
+    <div style="font-size:11px;color:var(--text3)">Shift+click to add/remove<br>Drag to move together</div>`;
+  document.getElementById('detailActions').innerHTML=READONLY?'':`
+    <button class="btn danger" onclick="deleteSelectedDevices()">Delete All</button>`;
+  document.getElementById('detailPanel').classList.add('open');
+}
+
+function deleteSelectedDevices() {
+  if(READONLY) return;
+  if(!confirm(`Delete ${ui.selectedDevices.size} devices and their connections?`)) return;
+  [...ui.selectedDevices].forEach(id=>{
+    Object.keys(state.connections).forEach(cid=>{
+      const c=state.connections[cid];
+      if(c.from===id||c.to===id){removeConnLine(cid);delete state.connections[cid];}
+    });
+    document.getElementById('dev_'+id)?.remove();
+    delete state.devices[id];
+  });
+  ui.selectedDevices.clear();
+  closeDetail(); updateSidebar(); updateStats(); onStateChanged();
+}
+
+function showDeviceDetail(id) {
+  const d=state.devices[id], def=getDef(d.type,DEVICE_DEFS);
+  document.getElementById('detailTitle').textContent=d.name;
+  const conns=Object.values(state.connections).filter(c=>c.from===id||c.to===id);
+
+  // Build port table for this device
+  let portTableHTML='';
+  if (conns.length>0) {
+    const rows=conns.flatMap(c=>{
+      const other=c.from===id?state.devices[c.to]:state.devices[c.from];
+      const dir=c.from===id?'→':'←';
+      const mappings=(c.portMappings||[]);
+      const trAttrs=`style="cursor:pointer" onclick="selectConn('${c.id}')" oncontextmenu="event.preventDefault();showCtx(event,'${c.id}','connection')"`;
+      if(mappings.length===0) {
+        return `<tr ${trAttrs}><td>${dir} <b>${other?.name||'?'}</b></td><td>–</td><td>–</td><td style="color:var(--text3)">${c.comment||''}</td></tr>`;
+      }
+      return mappings.map((pm,i)=>`<tr ${trAttrs}>
+        <td>${i===0?`${dir} <b>${other?.name||'?'}</b>`:''}</td>
+        <td><span class="port-badge" style="background:${PROTO_COLORS[pm.proto]||'#6b7280'};color:#fff">${pm.proto?.toUpperCase()||''}</span></td>
+        <td style="font-family:var(--mono);font-size:11px">${pm.portFrom||'*'} → ${pm.portTo||'*'}</td>
+        <td style="color:var(--text3)">${pm.comment||(i===0?c.comment||'':'')}</td>
+      </tr>`).join('');
+    }).join('');
+    portTableHTML=`<div class="detail-field">
+      <div class="detail-field-label">Connections & Ports</div>
+      <table class="port-table" style="margin-top:6px">
+        <thead><tr><th>Partner</th><th>Protocol</th><th>Ports</th><th>Comment</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+  }
+
+  // Ethernet port map
+  const ethCount=Math.min(d.ports||0,24);
+  let ethHTML='';
+  if(ethCount>0) {
+    const ethPips=Array.from({length:ethCount},(_,i)=>{
+      const info=getPortConnInfo(id,i);
+      const bg=info?'var(--accent3)':'var(--bg4)';
+      const bc=info?'var(--accent2)':'var(--border2)';
+      const tip=info?info.map(h=>h.partnerName).join(', '):`Port ${i+1} free`;
+      return `<div style="width:22px;height:22px;border-radius:3px;background:${bg};border:1px solid ${bc};
+        display:flex;align-items:center;justify-content:center;font-size:9px;font-family:var(--mono);
+        color:${info?'var(--accent)':'var(--text3)'};cursor:default;font-weight:700;position:relative"
+        title="${tip}">${i+1}</div>`;
+    }).join('');
+    ethHTML=`<div class="detail-field">
+      <div class="detail-field-label">Ethernet Ports (${ethCount})</div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px">${ethPips}</div>
+      <div style="font-size:10px;color:var(--text3);margin-top:5px">
+        <span style="display:inline-block;width:10px;height:10px;background:var(--accent3);border:1px solid var(--accent2);border-radius:2px;margin-right:4px;vertical-align:middle"></span>In use
+        <span style="display:inline-block;width:10px;height:10px;background:var(--bg4);border:1px solid var(--border2);border-radius:2px;margin:0 4px 0 10px;vertical-align:middle"></span>Free
+      </div>
+    </div>`;
+  }
+
+  document.getElementById('detailBody').innerHTML=`
+    <div style="text-align:center;margin-bottom:16px">
+      <div style="width:56px;height:56px;border-radius:10px;background:${def.color};border:1px solid ${def.border};
+        display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 8px">${def.icon}</div>
+      <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:1px">${def.label}</div>
+    </div>
+    ${field('Location',d.location)}
+    ${field('IP Address',d.ip)}${field('NAT IP',d.nat)}${field('Subnet',d.subnet)}${field('Gateway',d.gw)}
+    ${d.notes?`<div class="detail-field"><div class="detail-field-label">Notes</div>
+      <div class="detail-field-value" style="font-family:var(--font);font-size:12px;line-height:1.5">${d.notes}</div></div>`:''}
+    ${ethHTML}${portTableHTML}`;
+
+  document.getElementById('detailActions').innerHTML=READONLY?'':`
+    <button class="btn" onclick="showDeviceModal('${id}')">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M11 2l3 3-9 9H2v-3L11 2z"/></svg>Edit</button>
+    <button class="btn" onclick="duplicateDevice('${id}')">Duplicate</button>
+    <button class="btn danger" onclick="deleteDevice('${id}')">Delete</button>`;
+  document.getElementById('detailPanel').classList.add('open');
+}
+
+function field(label,value) {
+  if(!value) return '';
+  return `<div class="detail-field"><div class="detail-field-label">${label}</div><div class="detail-field-value">${value}</div></div>`;
+}
+
+function closeDetail() {
+  document.getElementById('detailPanel').classList.remove('open');
+  document.querySelectorAll('.device.selected').forEach(e=>e.classList.remove('selected'));
+  ui.selectedDevices.clear();
+}
+
+function deleteDevice(id) {
+  if(READONLY) return;
+  if(!confirm('Delete device and all connections?')) return;
+  Object.keys(state.connections).forEach(cid=>{
+    const c=state.connections[cid];
+    if(c.from===id||c.to===id){removeConnLine(cid);delete state.connections[cid];}
+  });
+  document.getElementById('dev_'+id)?.remove();
+  delete state.devices[id];
+  closeDetail(); updateSidebar(); updateStats(); onStateChanged();
+}
+
+function duplicateDevice(id) {
+  if(READONLY) return;
+  const d=state.devices[id],newId=uid();
+  state.devices[newId]={...d,id:newId,name:d.name+' (Copy)',x:d.x+30,y:d.y+30};
+  createDeviceEl(newId); updateSidebar(); updateStats(); onStateChanged();
+  notify('Device duplicated');
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  CONNECT MODE
+// ═══════════════════════════════════════════════════════════════
+function toggleConnectMode() {
+  if(READONLY) return;
+  ui.connectMode=!ui.connectMode; ui.connectFrom=null;
+  const btn=document.getElementById('connectBtn'), badge=document.getElementById('modeBadge');
+  if(ui.connectMode) {
+    btn.style.borderColor='var(--green)'; btn.style.color='var(--green)';
+    badge.textContent='Connect'; badge.classList.add('connect-mode');
+    document.querySelectorAll('.device').forEach(e=>e.classList.add('connecting'));
+    notify('Click two devices to connect');
+  } else {
+    btn.style.borderColor=''; btn.style.color='';
+    badge.textContent='View'; badge.classList.remove('connect-mode');
+    document.querySelectorAll('.device').forEach(e=>e.classList.remove('connecting'));
+    document.getElementById('tempLine').setAttribute('opacity','0');
+  }
+}
+
+function handleConnectClick(deviceId,ethPort=null) {
+  if(!ui.connectFrom) {
+    // If no specific port pip was clicked, claim the first free port automatically
+    const port=ethPort!=null?ethPort:firstFreePort(deviceId);
+    ui.connectFrom={deviceId,ethPort:port};
+    notify(`From: ${state.devices[deviceId].name} → Select target`);
+    document.getElementById('dev_'+deviceId).style.boxShadow='0 0 0 3px var(--green)';
+  } else {
+    if(ui.connectFrom.deviceId===deviceId){
+      ui.connectFrom=null;
+      document.querySelectorAll('.device').forEach(e=>e.style.boxShadow='');
+      return;
+    }
+    const from=ui.connectFrom.deviceId,to=deviceId;
+    const fromPort=ui.connectFrom.ethPort;
+    const toPort=ethPort!=null?ethPort:firstFreePort(to);
+    document.querySelectorAll('.device').forEach(e=>e.style.boxShadow='');
+    ui.connectFrom=null; toggleConnectMode();
+    openConnModal(null,from,to,fromPort,toPort);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  CONNECTION MODAL  (multi-port)
+// ═══════════════════════════════════════════════════════════════
+function addPortRow(proto='tcp',pf='',pt='',comment='') {
+  const list=document.getElementById('portRowList');
+  const row=document.createElement('div');
+  row.className='port-row';
+  row.innerHTML=`
+    <select style="background:var(--bg2);border:1px solid var(--border2);">
+      ${['tcp','udp','tcp/udp','profinet','modbus','opcua','http','https','ssh','snmp','other']
+        .map(p=>`<option value="${p}" ${p===proto?'selected':''}>${p.toUpperCase()}</option>`).join('')}
+    </select>
+    <input type="text" placeholder="e.g. 102" style="background:var(--bg2)">
+    <div style="display:flex;gap:4px;align-items:center;">
+      <input type="text" placeholder="e.g. 80" style="background:var(--bg2)">
+      <button type="button" class="port-row-del" onclick="this.previousElementSibling.value=''" title="Remove target port" style="width:24px;height:24px;font-size:12px;flex-shrink:0;">×</button>
+    </div>
+    <input type="text" placeholder="Note..." style="background:var(--bg2)">
+    <button class="port-row-del" onclick="this.parentElement.remove()" title="Remove row">×</button>`;
+  const inputs=row.querySelectorAll('input');
+  inputs[0].value=pf; inputs[1].value=pt; inputs[2].value=comment;
+  list.appendChild(row);
+}
+
+function getPortRows() {
+  return Array.from(document.querySelectorAll('#portRowList .port-row')).map(row=>{
+    const [sel,inp1,inp2,inp3]=row.querySelectorAll('select,input');
+    return {proto:sel.value, portFrom:inp1.value.trim(), portTo:inp2.value.trim(), comment:inp3.value.trim()};
+  }).filter(r=>r.proto||r.portFrom||r.portTo||r.comment);
+}
+
+function openConnModal(editId,from,to,fromPort=null,toPort=null) {
+  if(READONLY) return;
+  document.getElementById('connEditId').value=editId||'';
+  document.getElementById('connFrom').value=from||'';
+  document.getElementById('connTo').value=to||'';
+  const dA=from?state.devices[from]:null, dB=to?state.devices[to]:null;
+  const list=document.getElementById('portRowList');
+  list.innerHTML='';
+  if (editId) {
+    const c=state.connections[editId];
+    fromPort=c.fromPort!=null?c.fromPort:null;
+    toPort=c.toPort!=null?c.toPort:null;
+    document.getElementById('connModalTitle').textContent='Edit Connection';
+    document.getElementById('connDir').value=c.dir||'both';
+    document.getElementById('connVlan').value=c.vlan||'';
+    document.getElementById('connComment').value=c.comment||'';
+    (c.portMappings||[]).forEach(pm=>addPortRow(pm.proto,pm.portFrom,pm.portTo,pm.comment));
+  } else {
+    document.getElementById('connModalTitle').textContent='Configure Connection';
+    document.getElementById('connDir').value='both';
+    document.getElementById('connVlan').value='';
+    document.getElementById('connComment').value='';
+    addPortRow(); // start with one row
+  }
+  document.getElementById('connFromPort').value=fromPort!=null?fromPort:'';
+  document.getElementById('connToPort').value=toPort!=null?toPort:'';
+  let info=`${dA?.name||'?'}  →  ${dB?.name||'?'}`;
+  if(fromPort!=null||toPort!=null){
+    info+=`   ·   Eth ${fromPort!=null?fromPort+1:'?'} → Eth ${toPort!=null?toPort+1:'?'}`;
+  }
+  document.getElementById('connDeviceInfo').textContent=info;
+  openModal('connModal');
+}
+
+function saveConnection() {
+  const editId=document.getElementById('connEditId').value;
+  const from=document.getElementById('connFrom').value;
+  const to=document.getElementById('connTo').value;
+  const dir=document.getElementById('connDir').value;
+  const vlan=document.getElementById('connVlan').value.trim();
+  const comment=document.getElementById('connComment').value;
+  const portMappings=getPortRows();
+  const fpRaw=document.getElementById('connFromPort').value;
+  const tpRaw=document.getElementById('connToPort').value;
+  const fromPort=fpRaw!==''?parseInt(fpRaw):null;
+  const toPort=tpRaw!==''?parseInt(tpRaw):null;
+  if(editId) {
+    Object.assign(state.connections[editId],{dir,vlan,comment,portMappings,fromPort,toPort});
+    updateConnLine(editId);
+  } else {
+    const id=uid();
+    state.connections[id]={id,from,to,dir,vlan,comment,portMappings,fromPort,toPort};
+    drawConnLine(id);
+  }
+  closeModal('connModal'); updateSidebar(); updateStats();
+  [from,to].forEach(did=>{if(did&&state.devices[did])renderDevice(did);});
+  notify('Connection saved','success'); onStateChanged();
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  CONNECTIONS SVG
+// ═══════════════════════════════════════════════════════════════
+function getDeviceCenter(id) {
+  const el=document.getElementById('dev_'+id);
+  if(!el) return {x:0,y:0};
+  return {x:parseInt(el.style.left)+60, y:parseInt(el.style.top)+50};
+}
+
+function drawConnLine(id) {
+  const c=state.connections[id];
+  const a=getDeviceCenter(c.from), b=getDeviceCenter(c.to);
+  const mappings=c.portMappings||[];
+  // color from first port proto
+  const proto=mappings[0]?.proto||'tcp';
+  const color=PROTO_COLORS[proto]||'#6b7280';
+  const arrow=PROTO_ARROWS[proto]||'arr-cyan';
+  const svg=document.getElementById('connections-svg');
+  const mx=(a.x+b.x)/2, my=(a.y+b.y)/2-30;
+  const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+  path.setAttribute('id','conn_'+id);
+  path.setAttribute('class','conn-line');
+  path.setAttribute('stroke',color);
+  if(c.dir==='both'){path.setAttribute('marker-start',`url(#arr-both-start)`);path.setAttribute('marker-end',`url(#${arrow})`);}
+  else if(c.dir==='out'){path.setAttribute('marker-end',`url(#${arrow})`);}
+  else{path.setAttribute('marker-start',`url(#arr-both-start)`);}
+  path.setAttribute('d',`M${a.x} ${a.y} Q${mx} ${my} ${b.x} ${b.y}`);
+
+  path.addEventListener('click',e=>{e.stopPropagation();selectConn(id);});
+  path.addEventListener('contextmenu',e=>{e.preventDefault();showCtx(e,id,'connection');});
+  svg.insertBefore(path,document.getElementById('tempLine'));
+}
+
+function updateConnLine(id) {
+  document.getElementById('conn_'+id)?.remove();
+  drawConnLine(id);
+}
+function removeConnLine(id) {
+  document.getElementById('conn_'+id)?.remove();
+  document.getElementById('connlbl_'+id)?.remove();
+}
+function updateConnections(){Object.keys(state.connections).forEach(id=>updateConnLine(id));}
+
+function selectConn(id) {
+  document.querySelectorAll('.conn-line.selected').forEach(e=>e.classList.remove('selected'));
+  document.getElementById('conn_'+id)?.classList.add('selected');
+  ui.selectedConn=id;
+  const c=state.connections[id];
+  const dA=state.devices[c.from], dB=state.devices[c.to];
+  const mappings=c.portMappings||[];
+  const portRows=mappings.map(pm=>
+    `<tr><td><span class="port-badge" style="background:${PROTO_COLORS[pm.proto]||'#6b7280'};color:#fff">${pm.proto?.toUpperCase()||''}</span></td>
+    <td>${pm.portFrom||'*'}</td><td>${pm.portTo||'*'}</td>
+    <td style="color:var(--text3)">${pm.comment||''}</td></tr>`
+  ).join('');
+  document.getElementById('detailTitle').textContent='Connection';
+  document.getElementById('detailBody').innerHTML=`
+    ${field('From',dA?.name)}${field('To',dB?.name)}
+    ${field('Direction',{out:'Outbound →',in:'← Inbound',both:'↔ Bidirectional'}[c.dir])}
+    ${c.vlan?`<div class="detail-field"><div class="detail-field-label">VLAN</div><div class="detail-field-value"><span style="background:rgba(251,191,36,0.15);border:1px solid rgba(251,191,36,0.4);border-radius:4px;padding:2px 8px;font-family:var(--mono);font-size:12px;color:var(--yellow)">${c.vlan}</span></div></div>`:''}
+    ${field('Eth Ports',(c.fromPort!=null||c.toPort!=null)?`Eth ${c.fromPort!=null?c.fromPort+1:'?'} → Eth ${c.toPort!=null?c.toPort+1:'?'}`:null)}
+    ${mappings.length>0?`<div class="detail-field"><div class="detail-field-label">Ports (${mappings.length})</div>
+      <table class="port-table" style="margin-top:6px">
+        <thead><tr><th>Protocol</th><th>Source</th><th>Target</th><th>Comment</th></tr></thead>
+        <tbody>${portRows}</tbody>
+      </table></div>`:''}
+    ${c.comment?field('Comment',c.comment):''}`;
+  document.getElementById('detailActions').innerHTML=READONLY?'':`
+    <button class="btn" onclick="openConnModal('${id}','${c.from}','${c.to}',${c.fromPort},${c.toPort})">Edit</button>
+    <button class="btn danger" onclick="deleteConn('${id}')">Delete</button>`;
+  document.getElementById('detailPanel').classList.add('open');
+}
+
+function deleteConn(id) {
+  if(READONLY) return;
+  removeConnLine(id);
+  const c=state.connections[id];
+  delete state.connections[id];
+  if(c) [c.from,c.to].forEach(did=>{if(state.devices[did])renderDevice(did);});
+  if(ui.selectedConn===id) ui.selectedConn=null;
+  document.querySelectorAll('.conn-line.selected').forEach(e=>e.classList.remove('selected'));
+  closeDetail(); updateSidebar(); updateStats(); onStateChanged();
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  PORT OVERVIEW TABLE
+// ═══════════════════════════════════════════════════════════════
+function renderPortTable() {
+  const filter=(document.getElementById('portFilter')?.value||'').toLowerCase();
+  const rows=[];
+  for (const c of Object.values(state.connections)) {
+    const dA=state.devices[c.from], dB=state.devices[c.to];
+    const dirLabel={out:'→',in:'←',both:'↔'}[c.dir]||'↔';
+    const mappings=c.portMappings||[];
+    if (mappings.length===0) {
+      const row={deviceA:dA?.name||'?',deviceB:dB?.name||'?',dir:dirLabel,vlan:c.vlan||'',proto:'–',portFrom:'–',portTo:'–',comment:c.comment||'',connId:c.id};
+      if(!filter||JSON.stringify(row).toLowerCase().includes(filter)) rows.push(row);
+    } else {
+      for (const pm of mappings) {
+        const row={deviceA:dA?.name||'?',deviceB:dB?.name||'?',dir:dirLabel,vlan:c.vlan||'',proto:pm.proto||'–',portFrom:pm.portFrom||'–',portTo:pm.portTo||'–',comment:pm.comment||c.comment||'',connId:c.id};
+        if(!filter||JSON.stringify(row).toLowerCase().includes(filter)) rows.push(row);
+      }
+    }
+  }
+  const container=document.getElementById('portTableContainer');
+  if(!rows.length){
+    container.innerHTML=`<div style="color:var(--text3);font-size:13px;padding:32px 0;text-align:center">
+      ${Object.keys(state.connections).length===0?'No connections found.':'No entries match this search.'}</div>`;
+    return;
+  }
+  const trs=rows.map(r=>{
+    const pc=PROTO_COLORS[r.proto]||'#6b7280';
+    const vlanBadge=r.vlan?`<span style="background:rgba(251,191,36,0.15);border:1px solid rgba(251,191,36,0.4);border-radius:3px;padding:1px 6px;font-family:var(--mono);font-size:10px;color:var(--yellow);white-space:nowrap">${r.vlan}</span>`:'';
+    return `<tr onclick="selectConnFromTable('${r.connId}')" style="cursor:pointer">
+      <td class="dev-cell">${r.deviceA}</td>
+      <td class="dir-arrow">${r.dir}</td>
+      <td class="dev-cell">${r.deviceB}</td>
+      <td>${vlanBadge}</td>
+      <td><span class="badge-proto" style="background:${pc};color:#fff">${r.proto.toUpperCase()}</span></td>
+      <td style="font-family:var(--mono)">${r.portFrom}</td>
+      <td style="font-family:var(--mono)">${r.portTo}</td>
+      <td style="color:var(--text3)">${r.comment}</td>
+    </tr>`;
+  }).join('');
+  container.innerHTML=`
+    <div style="font-size:11px;color:var(--text3);margin-bottom:8px">${rows.length} entries</div>
+    <table class="overview-table">
+      <thead><tr><th>Device A</th><th style="text-align:center">Dir</th><th>Device B</th><th>VLAN</th><th>Protocol</th><th>Source Port</th><th>Target Port</th><th>Comment</th></tr></thead>
+      <tbody>${trs}</tbody>
+    </table>`;
+}
+
+function selectConnFromTable(connId) {
+  switchView('topology');
+  setTimeout(()=>selectConn(connId),100);
+}
+
+function exportPortTable() {
+  const filter='';
+  const rows=[];
+  for(const c of Object.values(state.connections)){
+    const dA=state.devices[c.from],dB=state.devices[c.to];
+    const dir={out:'→',in:'←',both:'↔'}[c.dir]||'↔';
+    const mappings=c.portMappings||[];
+    if(!mappings.length){
+      rows.push([dA?.name||'',dir,dB?.name||'',c.vlan||'','','','',c.comment||'']);
+    } else {
+      for(const pm of mappings) rows.push([dA?.name||'',dir,dB?.name||'',c.vlan||'',pm.proto||'',pm.portFrom||'',pm.portTo||'',pm.comment||c.comment||'']);
+    }
+  }
+  const csv=['Device A,Direction,Device B,VLAN,Protocol,Source Port,Target Port,Comment',...rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(','))].join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download=`ports_${new Date().toISOString().slice(0,10)}.csv`; a.click();
+  notify('CSV exported','success');
+}
+
+function renderDeviceTable() {
+  const filter=(document.getElementById('deviceFilter')?.value||'').toLowerCase();
+  const rows=Object.values(state.devices).map(d=>{
+    const def=getDef(d.type,DEVICE_DEFS);
+    return {
+      id:d.id, name:d.name, type:def.label||d.type, ip:d.ip||'', nat:d.nat||'',
+      subnet:d.subnet||'', gw:d.gw||'', location:d.location||'',
+      ports:d.ports||0, notes:d.notes||''
+    };
+  }).filter(r=>!filter||JSON.stringify(r).toLowerCase().includes(filter))
+    .sort((a,b)=>a.name.localeCompare(b.name));
+  const container=document.getElementById('deviceTableContainer');
+  if(!rows.length){
+    container.innerHTML=`<div style="color:var(--text3);font-size:13px;padding:32px 0;text-align:center">
+      ${Object.keys(state.devices).length===0?'No devices found.':'No entries match this search.'}</div>`;
+    return;
+  }
+  const trs=rows.map(r=>`<tr onclick="selectDeviceFromTable('${r.id}')" style="cursor:pointer">
+      <td class="dev-cell">${r.name}</td>
+      <td>${r.type}</td>
+      <td style="font-family:var(--mono)">${r.ip}</td>
+      <td style="font-family:var(--mono)">${r.nat}</td>
+      <td style="font-family:var(--mono)">${r.subnet}</td>
+      <td style="font-family:var(--mono)">${r.gw}</td>
+      <td>${r.location}</td>
+      <td style="font-family:var(--mono)">${r.ports}</td>
+      <td style="color:var(--text3)">${r.notes}</td>
+    </tr>`).join('');
+  container.innerHTML=`
+    <div style="font-size:11px;color:var(--text3);margin-bottom:8px">${rows.length} devices</div>
+    <table class="overview-table">
+      <thead><tr><th>Name</th><th>Type</th><th>IP Address</th><th>NAT</th><th>Subnet Mask</th><th>Gateway</th><th>Location</th><th>Ports</th><th>Notes</th></tr></thead>
+      <tbody>${trs}</tbody>
+    </table>`;
+}
+
+function selectDeviceFromTable(deviceId) {
+  switchView('topology');
+  setTimeout(()=>selectDevice(deviceId),100);
+}
+
+function exportDeviceTable() {
+  const rows=Object.values(state.devices).map(d=>{
+    const def=getDef(d.type,DEVICE_DEFS);
+    return [d.name,def.label||d.type,d.ip||'',d.nat||'',d.subnet||'',d.gw||'',d.location||'',d.ports||0,d.notes||''];
+  }).sort((a,b)=>String(a[0]).localeCompare(String(b[0])));
+  const csv=['Name,Type,IP Address,NAT,Subnet Mask,Gateway,Location,Ports,Notes',...rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(','))].join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download=`devices_${new Date().toISOString().slice(0,10)}.csv`; a.click();
+  notify('CSV exported','success');
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  ANNOTATIONS / NOTES
+// ═══════════════════════════════════════════════════════════════
+function showNoteModal(editId=null) {
+  document.getElementById('noteEditId').value=editId||'';
+  if(editId){
+    const n=state.notes[editId];
+    document.getElementById('noteModalTitle').textContent='Edit Note';
+    document.getElementById('noteText').value=n.text||'';
+    document.getElementById('noteColor').value=n.color||'#ffd700';
+  } else {
+    document.getElementById('noteModalTitle').textContent='Add Note';
+    document.getElementById('noteText').value='';
+    document.getElementById('noteColor').value='#ffd700';
+  }
+  openModal('noteModal');
+  setTimeout(()=>document.getElementById('noteText').focus(),50);
+}
+
+function saveNote() {
+  const text=document.getElementById('noteText').value.trim();
+  if(!text){notify('Text is required','error');return;}
+  const editId=document.getElementById('noteEditId').value;
+  const color=document.getElementById('noteColor').value||'#ffd700';
+  if(editId){
+    Object.assign(state.notes[editId],{text,color});
+    renderNote(editId);
+  } else {
+    const id=uid();
+    state.notes[id]={id,text,color,x:pendingNoteDropX,y:pendingNoteDropY,ax:pendingNoteDropX+220,ay:pendingNoteDropY+100,w:180};
+    createNoteEl(id);
+  }
+  closeModal('noteModal');
+  notify('Note saved','success'); onStateChanged();
+}
+
+function createNoteEl(id) {
+  const n=state.notes[id];
+  const color=n.color||'#ffd700';
+  const bg=hexToRgba(color,0.18);
+
+  // Bubble element
+  const el=document.createElement('div');
+  el.className='note-el';
+  el.id='note_'+id;
+  el.style.cssText=`left:${n.x}px;top:${n.y}px`;
+  el.innerHTML=`<div class="note-label" style="color:${color}">☁ NOTE
+      <button class="note-edit-btn edit-only" onclick="event.stopPropagation();showNoteModal('${id}')" title="Edit">✎</button>
+    </div>
+    <div class="note-bubble" style="border-color:${color};background:${bg};width:${n.w||180}px">
+      <div class="note-text">${escHtml(n.text)}</div>
+    </div>
+    <div class="note-resize edit-only" onmousedown="event.stopPropagation();startNoteResize(event,'${id}')">
+      <svg width="10" height="10" viewBox="0 0 16 16" fill="none"><path d="M4 12L12 4M8 12L12 8M12 12V4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    </div>`;
+  if(!READONLY){
+    el.addEventListener('mousedown',e=>{
+      if(e.target.closest('.note-edit-btn')||e.target.closest('.note-resize')||e.button!==0) return;
+      e.stopPropagation();
+      ui.didDrag=false; ui.dragging=id; ui.dragType='note';
+      ui.dragOffX=e.clientX/ui.zoom-n.x; ui.dragOffY=e.clientY/ui.zoom-n.y;
+      el.style.zIndex=20;
+      e.preventDefault();
+    });
+    el.addEventListener('contextmenu',e=>{e.preventDefault();showCtx(e,id,'note');});
+  }
+  document.getElementById('canvas').appendChild(el);
+
+  // Anchor dot
+  const anchor=document.createElement('div');
+  anchor.className='note-anchor-el';
+  anchor.id='nota_'+id;
+  anchor.style.cssText=`left:${n.ax}px;top:${n.ay}px;background:${hexToRgba(color,0.35)};border:2px solid ${color}`;
+  if(!READONLY){
+    anchor.addEventListener('mousedown',e=>{
+      if(e.button!==0) return;
+      e.stopPropagation();
+      ui.didDrag=false; ui.dragging=id; ui.dragType='note-anchor';
+      ui.dragOffX=e.clientX/ui.zoom-n.ax; ui.dragOffY=e.clientY/ui.zoom-n.ay;
+      anchor.style.zIndex=21;
+      e.preventDefault();
+    });
+  }
+  document.getElementById('canvas').appendChild(anchor);
+  updateNoteLine(id);
+}
+
+function renderNote(id) {
+  const existing=document.getElementById('note_'+id);
+  if(!existing){createNoteEl(id);return;}
+  const n=state.notes[id];
+  const color=n.color||'#ffd700';
+  const bg=hexToRgba(color,0.18);
+  const label=existing.querySelector('.note-label');
+  if(label) label.style.color=color;
+  const bubble=existing.querySelector('.note-bubble');
+  if(bubble){
+    bubble.style.borderColor=color; bubble.style.background=bg;
+    bubble.style.width=(n.w||180)+'px';
+    bubble.style.minHeight=''; bubble.style.height='';
+  }
+  const txt=existing.querySelector('.note-text');
+  if(txt) txt.textContent=n.text;
+  const anchor=document.getElementById('nota_'+id);
+  if(anchor){anchor.style.background=hexToRgba(color,0.35);anchor.style.borderColor=color;}
+  updateNoteLine(id);
+}
+
+function updateNoteLine(id) {
+  const n=state.notes[id];
+  const bubbleEl=document.getElementById('note_'+id)?.querySelector('.note-bubble');
+  const labelEl=document.getElementById('note_'+id)?.querySelector('.note-label');
+  const labelH=labelEl?labelEl.offsetHeight+3:20;
+  const bw=bubbleEl?bubbleEl.offsetWidth:(n.w||180);
+  const bh=bubbleEl?bubbleEl.offsetHeight:(n.h||80);
+  // Bubble top-left in canvas coords
+  const bx=n.x, by=n.y+labelH;
+  const cx=bx+bw/2, cy=by+bh/2;
+  const dx=n.ax-cx, dy=n.ay-cy;
+  let ex=cx, ey=cy;
+  if(Math.abs(dx)>0.5||Math.abs(dy)>0.5){
+    const hw=bw/2, hh=bh/2;
+    const tx=Math.abs(dx)>0.5?hw/Math.abs(dx):Infinity;
+    const ty=Math.abs(dy)>0.5?hh/Math.abs(dy):Infinity;
+    const t=Math.min(tx,ty);
+    ex=cx+t*dx; ey=cy+t*dy;
+  }
+  const svg=document.getElementById('connections-svg');
+  let line=document.getElementById('noteline_'+id);
+  if(!line){
+    line=document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.id='noteline_'+id;
+    line.setAttribute('class','note-conn-line');
+    const temp=document.getElementById('tempLine');
+    svg.insertBefore(line,temp||null);
+  }
+  line.setAttribute('x1',ex); line.setAttribute('y1',ey);
+  line.setAttribute('x2',n.ax); line.setAttribute('y2',n.ay);
+  line.setAttribute('stroke',n.color||'#ffd700');
+  line.setAttribute('stroke-opacity','0.5');
+}
+
+function deleteNote(id) {
+  if(READONLY) return;
+  if(!confirm('Delete note?')) return;
+  document.getElementById('note_'+id)?.remove();
+  document.getElementById('nota_'+id)?.remove();
+  document.getElementById('noteline_'+id)?.remove();
+  delete state.notes[id]; onStateChanged();
+}
+
+function startNoteResize(e,id) {
+  e.preventDefault(); e.stopPropagation();
+  const n=state.notes[id];
+  const bubbleEl=document.getElementById('note_'+id)?.querySelector('.note-bubble');
+  const sx=e.clientX;
+  const sw=bubbleEl?bubbleEl.offsetWidth:(n.w||180);
+  const mv=ev=>{
+    n.w=Math.max(100,sw+(ev.clientX-sx)/ui.zoom);
+    if(bubbleEl){bubbleEl.style.width=n.w+'px';}
+    updateNoteLine(id);
+  };
+  const up=()=>{document.removeEventListener('mousemove',mv);document.removeEventListener('mouseup',up);onStateChanged();};
+  document.addEventListener('mousemove',mv);
+  document.addEventListener('mouseup',up);
+}
+
+function escHtml(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+// ═══════════════════════════════════════════════════════════════
+//  DRAGGING
+// ═══════════════════════════════════════════════════════════════
+function makeDraggable(el,id,type) {
+  if(READONLY) return;
+  el.addEventListener('mousedown',e=>{
+    if(e.target.closest('.zone-resize')||e.target.closest('.zone-edit-btn')||e.target.closest('.port-pip')||e.target.closest('button')) return;
+    if(ui.connectMode&&type==='device') return;
+    if(e.button!==0) return;
+    e.stopPropagation();
+    ui.didDrag=false;
+    if(type==='device'&&ui.selectedDevices.has(id)&&ui.selectedDevices.size>1) {
+      ui.dragging=id; ui.dragType='multi-device';
+      ui.dragOffsets={};
+      ui.selectedDevices.forEach(sid=>{
+        const d=state.devices[sid];
+        ui.dragOffsets[sid]={dx:e.clientX/ui.zoom-d.x,dy:e.clientY/ui.zoom-d.y};
+        document.getElementById('dev_'+sid)?.style.setProperty('z-index','10');
+      });
+    } else {
+      const obj=type==='device'?state.devices[id]:state.zones[id];
+      ui.dragging=id; ui.dragType=type;
+      ui.dragOffX=e.clientX/ui.zoom-obj.x; ui.dragOffY=e.clientY/ui.zoom-obj.y;
+      el.style.zIndex=type==='zone'?1:10;
+    }
+    e.preventDefault();
+  });
+}
+
+document.addEventListener('mousemove',e=>{
+  if(!ui.dragging) return;
+  ui.didDrag=true;
+  if(ui.dragType==='multi-device') {
+    ui.selectedDevices.forEach(sid=>{
+      const d=state.devices[sid];
+      d.x=e.clientX/ui.zoom-ui.dragOffsets[sid].dx;
+      d.y=e.clientY/ui.zoom-ui.dragOffsets[sid].dy;
+      const devEl=document.getElementById('dev_'+sid);
+      if(devEl){devEl.style.left=d.x+'px';devEl.style.top=d.y+'px';}
+    });
+    updateConnections();
+  } else if(ui.dragType==='note') {
+    const n=state.notes[ui.dragging];
+    if(n){
+      n.x=e.clientX/ui.zoom-ui.dragOffX; n.y=e.clientY/ui.zoom-ui.dragOffY;
+      const el=document.getElementById('note_'+ui.dragging);
+      if(el){el.style.left=n.x+'px';el.style.top=n.y+'px';}
+      updateNoteLine(ui.dragging);
+    }
+  } else if(ui.dragType==='note-anchor') {
+    const n=state.notes[ui.dragging];
+    if(n){
+      n.ax=e.clientX/ui.zoom-ui.dragOffX; n.ay=e.clientY/ui.zoom-ui.dragOffY;
+      const el=document.getElementById('nota_'+ui.dragging);
+      if(el){el.style.left=n.ax+'px';el.style.top=n.ay+'px';}
+      updateNoteLine(ui.dragging);
+    }
+  } else {
+    const obj=ui.dragType==='device'?state.devices[ui.dragging]:state.zones[ui.dragging];
+    obj.x=e.clientX/ui.zoom-ui.dragOffX; obj.y=e.clientY/ui.zoom-ui.dragOffY;
+    const el=document.getElementById((ui.dragType==='device'?'dev_':'zone_')+ui.dragging);
+    if(el){el.style.left=obj.x+'px';el.style.top=obj.y+'px';}
+    if(ui.dragType==='device') updateConnections();
+  }
+});
+
+document.addEventListener('mouseup',()=>{
+  if(!ui.dragging) return;
+  if(ui.dragType==='multi-device') {
+    ui.selectedDevices.forEach(sid=>document.getElementById('dev_'+sid)?.style.removeProperty('z-index'));
+  } else if(ui.dragType==='note'||ui.dragType==='note-anchor') {
+    document.getElementById('note_'+ui.dragging)?.style.removeProperty('z-index');
+    document.getElementById('nota_'+ui.dragging)?.style.removeProperty('z-index');
+  } else {
+    document.getElementById((ui.dragType==='device'?'dev_':'zone_')+ui.dragging)?.style.removeProperty('z-index');
+  }
+  if(ui.didDrag) onStateChanged();
+  ui.dragging=null; ui.dragType=null;
+});
+
+// ═══════════════════════════════════════════════════════════════
+//  PAN / ZOOM
+// ═══════════════════════════════════════════════════════════════
+let panning=false,panSX,panSY,panPX,panPY;
+let rubberActive=false,rubberDrawing=false,rubberSX=0,rubberSY=0,rubberEX=0,rubberEY=0;
+let rubberJustSelected=false;
+
+document.getElementById('canvasWrap').addEventListener('mousedown',e=>{
+  if(e.button===1||(e.button===0&&e.altKey)){
+    panning=true; panSX=e.clientX; panSY=e.clientY; panPX=ui.panX; panPY=ui.panY; e.preventDefault();
+    return;
+  }
+  if(e.button===0&&!ui.connectMode) {
+    const rect=document.getElementById('canvasWrap').getBoundingClientRect();
+    rubberSX=e.clientX-rect.left; rubberSY=e.clientY-rect.top;
+    rubberEX=rubberSX; rubberEY=rubberSY;
+    rubberActive=true; rubberDrawing=false;
+  }
+});
+document.addEventListener('mousemove',e=>{
+  if(!panning) return;
+  ui.panX=panPX+(e.clientX-panSX); ui.panY=panPY+(e.clientY-panSY); applyTransform();
+});
+document.addEventListener('mouseup',()=>{panning=false;});
+
+document.addEventListener('mousemove',e=>{
+  if(!rubberActive||ui.dragging) return;
+  const wrap=document.getElementById('canvasWrap');
+  const rect=wrap.getBoundingClientRect();
+  rubberEX=e.clientX-rect.left; rubberEY=e.clientY-rect.top;
+  if(Math.abs(rubberEX-rubberSX)>5||Math.abs(rubberEY-rubberSY)>5) {
+    rubberDrawing=true;
+    const sel=document.getElementById('selectionRect');
+    sel.style.display='block';
+    sel.style.left=Math.min(rubberSX,rubberEX)+'px';
+    sel.style.top=Math.min(rubberSY,rubberEY)+'px';
+    sel.style.width=Math.abs(rubberEX-rubberSX)+'px';
+    sel.style.height=Math.abs(rubberEY-rubberSY)+'px';
+  }
+});
+document.addEventListener('mouseup',()=>{
+  if(!rubberActive) return;
+  rubberActive=false;
+  document.getElementById('selectionRect').style.display='none';
+  if(!rubberDrawing) return;
+  rubberDrawing=false;
+  const minX=Math.min(rubberSX,rubberEX),maxX=Math.max(rubberSX,rubberEX);
+  const minY=Math.min(rubberSY,rubberEY),maxY=Math.max(rubberSY,rubberEY);
+  const cMinX=(minX-ui.panX)/ui.zoom,cMaxX=(maxX-ui.panX)/ui.zoom;
+  const cMinY=(minY-ui.panY)/ui.zoom,cMaxY=(maxY-ui.panY)/ui.zoom;
+  ui.selectedDevices.clear();
+  document.querySelectorAll('.device.selected').forEach(e=>e.classList.remove('selected'));
+  Object.values(state.devices).forEach(d=>{
+    if(d.x<cMaxX&&(d.x+140)>cMinX&&d.y<cMaxY&&(d.y+120)>cMinY){
+      ui.selectedDevices.add(d.id);
+      document.getElementById('dev_'+d.id)?.classList.add('selected');
+    }
+  });
+  rubberJustSelected=true;
+  if(ui.selectedDevices.size===1) showDeviceDetail([...ui.selectedDevices][0]);
+  else if(ui.selectedDevices.size>1) showMultiSelectInfo();
+});
+document.getElementById('canvasWrap').addEventListener('wheel',e=>{
+  e.preventDefault();
+  ui.zoom=Math.min(3,Math.max(0.2,ui.zoom*(e.deltaY>0?0.9:1.1))); applyTransform();
+},{passive:false});
+
+function applyTransform(){
+  document.getElementById('canvas').style.transform=`translate(${ui.panX}px,${ui.panY}px) scale(${ui.zoom})`;
+  document.getElementById('zoomLabel').textContent=Math.round(ui.zoom*100)+'%';
+}
+function zoomIn(){ui.zoom=Math.min(3,ui.zoom*1.2);applyTransform();}
+function zoomOut(){ui.zoom=Math.max(0.2,ui.zoom/1.2);applyTransform();}
+function resetView(){ui.zoom=1;ui.panX=40;ui.panY=40;applyTransform();}
+function fitAll(){
+  const notePoints=Object.values(state.notes).flatMap(n=>[{x:n.x,y:n.y,w:n.w||180,h:60},{x:n.ax,y:n.ay,w:12,h:12}]);
+  const all=[...Object.values(state.zones),...Object.values(state.devices),...notePoints];
+  if(!all.length) return;
+  let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+  all.forEach(o=>{minX=Math.min(minX,o.x);minY=Math.min(minY,o.y);maxX=Math.max(maxX,o.x+(o.w||120));maxY=Math.max(maxY,o.y+(o.h||120));});
+  const wrap=document.getElementById('canvasWrap');
+  ui.zoom=Math.min(2,Math.min((wrap.clientWidth-80)/(maxX-minX+1),(wrap.clientHeight-80)/(maxY-minY+1)));
+  ui.panX=40-minX*ui.zoom; ui.panY=40-minY*ui.zoom; applyTransform();
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  CONTEXT MENU
+// ═══════════════════════════════════════════════════════════════
+function showCtx(e,id,type) {
+  if(READONLY) return;
+  ui.ctxTarget=id; ui.ctxTargetType=type;
+  const m=document.getElementById('ctxMenu');
+  m.style.display='block'; m.style.left=e.clientX+'px'; m.style.top=e.clientY+'px';
+  document.getElementById('ctxConnect').style.display=type==='device'?'':'none';
+  document.getElementById('ctxDuplicate').style.display=type==='device'?'':'none';
+}
+function ctxAction(action) {
+  const id=ui.ctxTarget, type=ui.ctxTargetType;
+  document.getElementById('ctxMenu').style.display='none';
+  if(action==='edit'){
+    if(type==='device') showDeviceModal(id);
+    else if(type==='zone') showAddZoneModal(id);
+    else if(type==='note') showNoteModal(id);
+    else if(type==='connection'){const c=state.connections[id];openConnModal(id,c.from,c.to,c.fromPort,c.toPort);}
+  } else if(action==='connect'){
+    if(!ui.connectMode) toggleConnectMode();
+    ui.connectFrom={deviceId:id, ethPort:firstFreePort(id)};
+    notify(`From: ${state.devices[id].name} → Select target`);
+    document.getElementById('dev_'+id).style.boxShadow='0 0 0 3px var(--green)';
+  } else if(action==='duplicate'){
+    if(type==='device') duplicateDevice(id);
+  } else if(action==='delete'){
+    if(type==='device') deleteDevice(id);
+    else if(type==='zone') deleteZone(id);
+    else if(type==='note') deleteNote(id);
+    else if(type==='connection') deleteConn(id);
+  }
+}
+document.addEventListener('click',()=>{document.getElementById('ctxMenu').style.display='none';});
+
+// ═══════════════════════════════════════════════════════════════
+//  AUTO-SAVE (localStorage)
+// ═══════════════════════════════════════════════════════════════
+const LS_KEY='nettopo_autosave';
+let _stateVersion=0, _exportedVersion=0, _autoSaveTimer=null, _pendingRestore=null;
+
+function onStateChanged(){
+  _stateVersion++;
+  updateDirtyBadge();
+  scheduleAutoSave();
+}
+
+function scheduleAutoSave(){
+  clearTimeout(_autoSaveTimer);
+  _autoSaveTimer=setTimeout(doAutoSave,1800);
+}
+
+function doAutoSave(){
+  if(READONLY) return;
+  try{
+    const data={version:'1.1',zones:state.zones,devices:state.devices,connections:state.connections,notes:state.notes,nextId:state.nextId,_ts:new Date().toISOString()};
+    localStorage.setItem(LS_KEY,JSON.stringify(data));
+  }catch(e){}
+}
+
+function markExported(){
+  _exportedVersion=_stateVersion;
+  updateDirtyBadge();
+  doAutoSave(); // make sure localStorage is also current
+}
+
+function updateDirtyBadge(){
+  const badge=document.getElementById('dirtyBadge');
+  if(!badge) return;
+  if(_stateVersion>0&&_stateVersion!==_exportedVersion) badge.classList.remove('hidden');
+  else badge.classList.add('hidden');
+}
+
+function checkAutosave(){
+  if(READONLY) return;
+  try{
+    const raw=localStorage.getItem(LS_KEY);
+    if(!raw) return;
+    const data=JSON.parse(raw);
+    const hasContent=Object.keys(data.zones||{}).length+Object.keys(data.devices||{}).length+Object.keys(data.connections||{}).length+Object.keys(data.notes||{}).length>0;
+    if(!hasContent) return;
+    _pendingRestore=data;
+    const ts=data._ts?new Date(data._ts).toLocaleString('en-US',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'-';
+    document.getElementById('restoreBannerTime').textContent=ts;
+    document.getElementById('restoreBanner').classList.remove('hidden');
+  }catch(e){}
+}
+
+function restoreAutosave(){
+  if(!_pendingRestore) return;
+  loadState(_pendingRestore);
+  _pendingRestore=null;
+  document.getElementById('restoreBanner').classList.add('hidden');
+  notify('Draft restored','success');
+}
+
+function dismissRestoreBanner(){
+  _pendingRestore=null;
+  document.getElementById('restoreBanner').classList.add('hidden');
+  try{localStorage.removeItem(LS_KEY);}catch(e){}
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  SIDEBAR
+// ═══════════════════════════════════════════════════════════════
+function updateSidebar() {
+  const zl=document.getElementById('zoneList');
+  const zones=Object.values(state.zones);
+  zl.innerHTML=!zones.length
+    ?'<div style="font-size:12px;color:var(--text3);padding:0 8px 8px;">No zones</div>'
+    :zones.map(z=>`<div class="zone-item" onclick="focusZone('${z.id}')">
+        <div class="zone-dot" style="background:${z.color||'#5b9cf6'}"></div>
+        <span>${z.name}</span>
+      </div>`).join('');
+
+  const cl=document.getElementById('connList');
+  const conns=Object.values(state.connections);
+  cl.innerHTML=!conns.length
+    ?'<div style="font-size:12px;color:var(--text3);padding:0 8px 8px;">No connections</div>'
+    :conns.map(c=>{
+      const dA=state.devices[c.from],dB=state.devices[c.to];
+      const mappings=c.portMappings||[];
+      const protos=[...new Set(mappings.map(m=>m.proto))].join('/');
+      const color=PROTO_COLORS[mappings[0]?.proto]||'#6b7280';
+      return `<div class="conn-item" onclick="selectConn('${c.id}')"
+        oncontextmenu="event.preventDefault();event.stopPropagation();showCtx(event,'${c.id}','connection')">
+        <div class="conn-dot" style="background:${color}"></div>
+        <span>${dA?.name||'?'} → ${dB?.name||'?'}</span>
+        <span style="margin-left:auto;opacity:0.6;font-size:10px">${protos?.toUpperCase()||''}</span>
+      </div>`;
+    }).join('');
+}
+
+function focusZone(id) {
+  const z=state.zones[id]; if(!z) return;
+  const wrap=document.getElementById('canvasWrap');
+  ui.zoom=0.8; ui.panX=wrap.clientWidth/2-(z.x+z.w/2)*ui.zoom; ui.panY=wrap.clientHeight/2-(z.y+z.h/2)*ui.zoom; applyTransform();
+}
+
+function updateStats() {
+  document.getElementById('statZones').textContent=Object.keys(state.zones).length+' Zones';
+  document.getElementById('statDevices').textContent=Object.keys(state.devices).length+' Devices';
+  document.getElementById('statConns').textContent=Object.keys(state.connections).length+' Connections';
+}
+
+function hideEmpty() {
+  const has=Object.keys(state.zones).length||Object.keys(state.devices).length;
+  document.getElementById('emptyState').style.display=has?'none':'';
+}
+
+function toggleSection(titleEl) {
+  const c=titleEl.nextElementSibling;
+  const coll=c.style.display==='none';
+  c.style.display=coll?'':'none';
+  titleEl.classList.toggle('collapsed',!coll);
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  MODAL HELPERS
+// ═══════════════════════════════════════════════════════════════
+function openModal(id){document.getElementById(id).classList.remove('hidden');}
+function closeModal(id){document.getElementById(id).classList.add('hidden');}
+document.querySelectorAll('.modal-overlay').forEach(m=>{
+  m.addEventListener('click',e=>{if(e.target===m)closeModal(m.id);});
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    document.querySelectorAll('.modal-overlay:not(.hidden)').forEach(m=>closeModal(m.id));
+    if(ui.connectMode) toggleConnectMode();
+    closeDetail();
+    document.querySelectorAll('.device').forEach(e=>e.style.boxShadow='');
+    ui.connectFrom=null;
+  }
+  if(e.key==='Delete'&&!READONLY){
+    const tag=document.activeElement.tagName;
+    if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT') return;
+    if(ui.selectedDevices.size>0){
+      deleteSelectedDevices();
+    } else if(ui.selectedConn){
+      const id=ui.selectedConn;
+      const c=state.connections[id];
+      const dA=state.devices[c?.from]?.name||'?', dB=state.devices[c?.to]?.name||'?';
+      if(confirm(`Delete connection ${dA} → ${dB}?`)){deleteConn(id);}
+    }
+  }
+  if((e.ctrlKey||e.metaKey)&&e.key==='a'&&!READONLY&&document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='TEXTAREA'){
+    e.preventDefault();
+    ui.selectedDevices.clear();
+    document.querySelectorAll('.device.selected').forEach(el=>el.classList.remove('selected'));
+    Object.keys(state.devices).forEach(id=>{
+      ui.selectedDevices.add(id);
+      document.getElementById('dev_'+id)?.classList.add('selected');
+    });
+    if(ui.selectedDevices.size===1) showDeviceDetail([...ui.selectedDevices][0]);
+    else if(ui.selectedDevices.size>1) showMultiSelectInfo();
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════
+//  NOTIFY
+// ═══════════════════════════════════════════════════════════════
+let notifyTimer;
+function notify(msg,type=''){
+  const el=document.getElementById('notify');
+  el.textContent=msg; el.className='notify show '+type;
+  clearTimeout(notifyTimer); notifyTimer=setTimeout(()=>el.classList.remove('show'),3000);
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  EXPORT / IMPORT
+// ═══════════════════════════════════════════════════════════════
+function exportData(format){
+  const data={version:'1.1',exported:new Date().toISOString(),zones:state.zones,devices:state.devices,connections:state.connections,notes:state.notes,nextId:state.nextId};
+  let content,mime,ext;
+  if(format==='json'){content=JSON.stringify(data,null,2);mime='application/json';ext='json';}
+  else{content=toXML(data);mime='application/xml';ext='xml';}
+  const blob=new Blob([content],{type:mime});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=`ottopo_${new Date().toISOString().slice(0,10)}.${ext}`;a.click();
+  notify('Exported as '+ext.toUpperCase(),'success'); markExported();
+}
+
+function toXML(data){
+  const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const obj2xml=(obj,tag)=>{
+    if(typeof obj!=='object'||obj===null) return `<${tag}>${esc(obj)}</${tag}>`;
+    if(Array.isArray(obj)) return obj.map(v=>obj2xml(v,tag.replace(/s$/,''))).join('');
+    return `<${tag}>${Object.entries(obj).map(([k,v])=>obj2xml(v,k)).join('')}</${tag}>`;
+  };
+  return '<?xml version="1.0" encoding="UTF-8"?>\n'+obj2xml(data,'topology');
+}
+
+function triggerImport(){document.getElementById('importFile').click();}
+function importData(event){
+  const file=event.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      let data;
+      if(file.name.endsWith('.xml')){data=parseXMLToJSON(e.target.result);}
+      else{data=JSON.parse(e.target.result);}
+      loadState(data); notify('Import successful','success'); markExported(); doAutoSave();
+    }catch(err){notify('Import failed: '+err.message,'error');}
+    event.target.value='';
+  };
+  reader.readAsText(file);
+}
+
+function parseXMLToJSON(xml){
+  const doc=new DOMParser().parseFromString(xml,'application/xml');
+  function n2o(node){
+    if(node.children.length===0) return node.textContent;
+    const obj={};
+    for(const child of node.children){
+      const k=child.tagName,v=n2o(child);
+      if(obj[k]!==undefined){if(!Array.isArray(obj[k]))obj[k]=[obj[k]];obj[k].push(v);}
+      else obj[k]=v;
+    }
+    return obj;
+  }
+  return n2o(doc.documentElement);
+}
+
+function loadState(data){
+  document.querySelectorAll('.zone').forEach(e=>e.remove());
+  document.querySelectorAll('.device').forEach(e=>e.remove());
+  document.querySelectorAll('[id^="conn_"],[id^="connlbl_"]').forEach(e=>e.remove());
+  document.querySelectorAll('.note-el,.note-anchor-el').forEach(e=>e.remove());
+  document.querySelectorAll('[id^="noteline_"]').forEach(e=>e.remove());
+  state.zones=data.zones||{}; state.devices=data.devices||{}; state.connections=data.connections||{}; state.notes=data.notes||{}; state.nextId=parseInt(data.nextId)||100;
+  Object.values(state.zones).forEach(z=>{
+    z.x=parseFloat(z.x)||80;z.y=parseFloat(z.y)||80;z.w=parseFloat(z.w)||340;z.h=parseFloat(z.h)||280;
+    if(!z.color){const def=ZONE_DEFS.find(d=>d.type===(z.type||'custom'));z.color=def?def.color:'#5b9cf6';}
+  });
+  Object.values(state.devices).forEach(d=>{d.x=parseFloat(d.x)||100;d.y=parseFloat(d.y)||100;d.ports=parseInt(d.ports)||4;
+    // migrate old format
+    if(!d.portMappings&&(d.proto||d.portFrom||d.portTo)){d.portMappings=[{proto:d.proto||'tcp',portFrom:d.portFrom||'',portTo:d.portTo||''}];}
+  });
+  Object.values(state.connections).forEach(c=>{
+    if(!c.portMappings){
+      if(c.proto||c.portFrom||c.portTo){c.portMappings=[{proto:c.proto||'tcp',portFrom:c.portFrom||'',portTo:c.portTo||''}];}
+      else c.portMappings=[];
+    }
+    if(c.fromPort==null) c.fromPort=null; else c.fromPort=parseInt(c.fromPort);
+    if(c.toPort==null) c.toPort=null; else c.toPort=parseInt(c.toPort);
+  });
+  // migrate legacy connections without an explicit Ethernet-port assignment:
+  // claim already-assigned ports first, then auto-assign the rest to free slots
+  const portUsage={};
+  const claimPort=(deviceId,wanted)=>{
+    const d=state.devices[deviceId]; if(!d) return null;
+    const max=Math.min(d.ports||0,24);
+    const used=portUsage[deviceId]||(portUsage[deviceId]=new Set());
+    if(wanted!=null&&wanted<max&&!used.has(wanted)){used.add(wanted);return wanted;}
+    for(let i=0;i<max;i++){ if(!used.has(i)){used.add(i);return i;} }
+    return null;
+  };
+  const conns=Object.values(state.connections);
+  conns.forEach(c=>{ if(c.fromPort!=null) claimPort(c.from,c.fromPort); if(c.toPort!=null) claimPort(c.to,c.toPort); });
+  conns.forEach(c=>{ if(c.fromPort==null) c.fromPort=claimPort(c.from,null); if(c.toPort==null) c.toPort=claimPort(c.to,null); });
+  Object.values(state.notes).forEach(n=>{n.x=parseFloat(n.x)||100;n.y=parseFloat(n.y)||100;n.ax=parseFloat(n.ax)||200;n.ay=parseFloat(n.ay)||200;n.w=parseFloat(n.w)||180;});
+  Object.keys(state.zones).forEach(id=>createZoneEl(id));
+  Object.keys(state.devices).forEach(id=>createDeviceEl(id));
+  Object.keys(state.connections).forEach(id=>drawConnLine(id));
+  Object.keys(state.notes).forEach(id=>createNoteEl(id));
+  updateSidebar(); updateStats(); hideEmpty(); fitAll();
+}
+
+// canvas deselect
+document.getElementById('canvasWrap').addEventListener('click',e=>{
+  if(rubberJustSelected){rubberJustSelected=false;return;}
+  if(e.target===document.getElementById('canvasWrap')||e.target===document.getElementById('canvas')){
+    document.querySelectorAll('.device.selected').forEach(el=>el.classList.remove('selected'));
+    document.querySelectorAll('.conn-line.selected').forEach(el=>el.classList.remove('selected'));
+    ui.selectedDevices.clear();
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════
+//  READ-ONLY VIEWER MODE / WEBSITE EXPORT
+// ═══════════════════════════════════════════════════════════════
+function applyReadonlyMode(){
+  document.body.classList.add('readonly');
+  ui.connectMode=false;
+  document.getElementById('modeBadge').textContent='Viewer (read-only)';
+}
+
+// Bundles the current topology into a standalone, self-contained HTML file:
+// a copy of this page with the data baked in and editing disabled, so it can
+// be opened and explored (pan/zoom, click for details) without this editor.
+function exportWebsite(){
+  if(READONLY){ notify('Not available in viewer mode','error'); return; }
+  const data={version:'1.1',exported:new Date().toISOString(),zones:state.zones,devices:state.devices,connections:state.connections,notes:state.notes,nextId:state.nextId};
+  const json=JSON.stringify(data).replace(/<\/script/gi,'<\\/script');
+  const inject=`<script>window.__EMBEDDED_STATE__=${json};window.__READONLY__=true;<\/script>\n`;
+  const html=PRISTINE_HTML.replace('<script>',inject+'<script>');
+  const blob=new Blob([html],{type:'text/html'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=`ottopo_view_${new Date().toISOString().slice(0,10)}.html`;a.click();
+  notify('Exported as interactive website','success'); markExported();
+}
+
+// INIT
+renderPalette(); updateStats(); applyTransform();
+if(window.__EMBEDDED_STATE__) { loadState(window.__EMBEDDED_STATE__); markExported(); }
+else { checkAutosave(); }
+if(READONLY) applyReadonlyMode();
+</script>
+</body>
+</html>
